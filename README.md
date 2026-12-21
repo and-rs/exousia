@@ -30,6 +30,7 @@ c3c build -O3
 
 ## Documentation
 
+- [docs/roadmap.md](docs/roadmap.md) — architecture vision, 3-mode UX, native flash/visual mode, daemon, and phases
 - [docs/shaders.md](docs/shaders.md) — two-pass SDL3 GPU pipeline and custom shader ABI
 - [docs/benchmarks.md](docs/benchmarks.md) — Raylib vs. SDL3 GPU, Alacritty, and Zellij 0.46 benchmarks
 - [docs/guidelines.md](docs/guidelines.md) — formatting pipeline (`nix fmt`), `snake_case` naming, and conventions
