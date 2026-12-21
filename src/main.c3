@@ -12,9 +12,9 @@ const ushort DEFAULT_COLS = 80;
 const ushort DEFAULT_ROWS = 24;
 const float FONT_SIZE = 20.0f;
 const int PADDING = 8;
-const ZString FONT_PATH = "assets/jetbrains_mono_regular.ttf";
-const String DEFAULT_POST_SHADER = "shaders/compiled/post_passthrough.frag.spv";
-const String CRT_POST_SHADER = "shaders/compiled/post_crt.frag.spv";
+const ZString FONT_PATH = "src/assets/jetbrains_mono_regular.ttf";
+const String DEFAULT_POST_SHADER = "src/shaders/compiled/post_passthrough.frag.spv";
+const String CRT_POST_SHADER = "src/shaders/compiled/post_crt.frag.spv";
 
 fn ushort sdl_to_vt_mods(ushort sdl_mod) @inline
 {

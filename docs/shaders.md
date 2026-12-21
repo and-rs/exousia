@@ -5,14 +5,14 @@ post-processing shaders can run directly over the rendered terminal grid.
 
 ## Pipeline Overview
 
-1. **Pass 1 — Instanced Grid (`shaders/grid.vert`, `shaders/grid.frag`)**
+1. **Pass 1 — Instanced Grid (`src/shaders/grid.vert`, `src/shaders/grid.frag`)**
    - Uploads a flat `CellInstance[]` storage buffer (`96` bytes/cell, 16-byte aligned)
      and a `1024×1024` RGBA8 glyph atlas rasterized on demand via `SDL3_ttf`.
    - Draws the entire terminal grid (backgrounds, glyphs, bold/italic/faint/inverse/strikethrough,
      and cursor) in a single instanced draw call into an offscreen texture (`iChannel0`).
-2. **Pass 2 — Fullscreen Post-Process (`shaders/post.vert` + fragment shader)**
+2. **Pass 2 — Fullscreen Post-Process (`src/shaders/post.vert` + fragment shader)**
    - Renders a fullscreen triangle sampling `iChannel0` onto the window swapchain.
-   - Defaults to `shaders/post_passthrough.frag`; pass `--crt` for `shaders/post_crt.frag`
+   - Defaults to `src/shaders/post_passthrough.frag`; pass `--crt` for `src/shaders/post_crt.frag`
      (4-tap phosphor bloom, scanlines, vignette, and cursor halo) or `--shader <path.spv>`
      for any custom shader.
 
@@ -45,8 +45,8 @@ void main() {
 Inside `nix develop`:
 
 ```sh
-# Recompile built-in shaders after editing shaders/*.vert or shaders/*.frag
-bash scripts/compile_shaders.sh
+# Recompile built-in shaders after editing src/shaders/*.vert or src/shaders/*.frag
+bash tools/compile_shaders.sh
 
 # Compile and run a custom shader
 glslc -fshader-stage=fragment my_effect.frag -o my_effect.frag.spv

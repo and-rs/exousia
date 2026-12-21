@@ -54,7 +54,7 @@ Source: [`alacritty/vtebench`](https://github.com/alacritty/vtebench) methodolog
 - **CPU:** 12th Gen Intel Core i9-12900H (20 logical cores)
 - **OS / Display:** NixOS Linux `7.3.8-xanmod1` `x86_64`, Wayland session (`WAYLAND_DISPLAY=wayland-1`)
 - **Toolchain / Libraries:** C3 `0.8.7` (`-O3`), `libghostty-vt` `1.1.0-dev+58deb5f-nix`, Raylib `6.2` (before) → SDL3 `3.4.20` (Vulkan GPU backend) + SDL3_ttf `3.2.2` + `shaderc` `2026.1` (after)
-- **Workload:** `bench/bench_tool.c3` (`bench_tool generate`) generates a deterministic **8,388,705-byte** (25,980-line) colored log reproducing `imsnif/benchmark-methodology`'s feature mix (dim timestamps, 16/256/24-bit SGR, OSC 8 hyperlinks, CJK, ZWJ emoji, combining marks, RTL Hebrew/Arabic, italic/dim/strikethrough/curly & dotted underlines). Timed inside the PTY with `bench/sync_cat.sh` (`cat` + `ESC[6n]` DSR cursor-position reply), 2 warm-up runs + 10 timed runs via `bench_tool throughput`.
+- **Workload:** `tools/bench/bench_tool.c3` (`bench_tool generate`) generates a deterministic **8,388,705-byte** (25,980-line) colored log reproducing `imsnif/benchmark-methodology`'s feature mix (dim timestamps, 16/256/24-bit SGR, OSC 8 hyperlinks, CJK, ZWJ emoji, combining marks, RTL Hebrew/Arabic, italic/dim/strikethrough/curly & dotted underlines). Timed inside the PTY with `tools/bench/sync_cat.sh` (`cat` + `ESC[6n]` DSR cursor-position reply), 2 warm-up runs + 10 timed runs via `bench_tool throughput`.
 
 ### A. Windowed End-to-End Output Throughput (8.39 MB Colored Log + DSR)
 
@@ -65,7 +65,7 @@ Source: [`alacritty/vtebench`](https://github.com/alacritty/vtebench) methodolog
 | **SDL3 GPU (`--crt` post-process shader, `-O3`)** | 80×24  |  **145.4 ± 13.9 ms** |    142.2 ms (127.4–169.2) | **57.67 MB/s** |     **2.15 ms / 6.15 ms** |           **8.3×** |
 | **SDL3 GPU (passthrough shader, `-O3`)**          | 191×48 |  **137.6 ± 12.2 ms** |    139.2 ms (115.1–157.9) | **60.98 MB/s** |     **2.00 ms / 5.46 ms** |           **8.8×** |
 
-### B. Headless `libghostty-vt` Engine Ceiling (`bench/vt_bench.c3`, `-O3`)
+### B. Headless `libghostty-vt` Engine Ceiling (`tools/bench/vt_bench.c3`, `-O3`)
 
 Direct in-process `libghostty::terminal_vt_write` + `render_state_update` + `render_state_clean` (no PTY pipe, no `cat` subprocess, no GPU swapchain):
 
@@ -88,7 +88,7 @@ Direct in-process `libghostty::terminal_vt_write` + `render_state_update` + `ren
    - Enabling `--crt` (4-tap phosphor bloom + scanlines + vignette + animated cursor glow over the rendered grid texture) adds only **~0.16 ms** median frame time (`1.99 ms` → `2.15 ms`) and retains **57.67 MB/s** sustained throughput.
    - Scaling the grid **4.8×** from `80×24` (1,920 cells) to `191×48` (9,168 cells) barely moves median frame time (`1.99 ms` → `2.00 ms`) because the entire grid is still one storage buffer upload and one instanced draw call.
 3. **Contextual comparison with Alacritty & Zellij 0.46 (with hardware caveats):**
-   - **Throughput:** Exousia SDL3 GPU at `191×48` achieves **60.98 MB/s (`137.6 ms`)**, right in the same ballpark as published **Alacritty 0.15.1 (`60 MB/s`, `139 ms`)** and ahead of **Zellij 0.46.0 (`46 MB/s`, `183 ms`)**. _Caveat:_ our machine (i9-12900H) differs from `imsnif`'s laptop (Ryzen 7 7840U) and `bench/bench_tool.c3` emits 25,980 lines vs. `imsnif`'s 36,260 lines, so cross-machine numbers are directional rather than a controlled head-to-head race.
+   - **Throughput:** Exousia SDL3 GPU at `191×48` achieves **60.98 MB/s (`137.6 ms`)**, right in the same ballpark as published **Alacritty 0.15.1 (`60 MB/s`, `139 ms`)** and ahead of **Zellij 0.46.0 (`46 MB/s`, `183 ms`)**. _Caveat:_ our machine (i9-12900H) differs from `imsnif`'s laptop (Ryzen 7 7840U) and `tools/bench/bench_tool.c3` emits 25,980 lines vs. `imsnif`'s 36,260 lines, so cross-machine numbers are directional rather than a controlled head-to-head race.
    - **Latency:** Published Alacritty and Zellij 0.46 both hit **`4.4 ms`** end-to-end key-to-photon latency under uncomposited X11 Typometer. We did not run X11 Typometer on this Wayland session; instead, we instrumented Exousia's CPU+GPU render/present stage (`median 1.99 ms`, `MAILBOX` swapchain, `allowed_frames_in_flight = 1`, instant event wake). True key-to-photon latency also includes OS input + Wayland compositor scanout.
    - **Next architectural win:** Headless `libghostty-vt` runs at **214.3 MB/s** (`39.1 ms`) on this CPU while windowed Exousia runs at **61.0 MB/s** (`137.6 ms`). Moving PTY reading and `libghostty` parsing onto a dedicated background thread (decoupled from swapchain presentation, as Alacritty and Zellij do) is the clearest path to closing that gap.
 
@@ -99,7 +99,7 @@ Direct in-process `libghostty::terminal_vt_write` + `render_state_update` + `ren
 Inside the Nix dev shell (`nix develop`):
 
 ```sh
-bash scripts/compile_shaders.sh
+bash tools/compile_shaders.sh
 c3c build -O3
-bash bench/run_all.sh
+bash tools/bench/run_all.sh
 ```

@@ -16,7 +16,7 @@ const usz GLYPH_CACHE_MASK = GLYPH_CACHE_CAP - 1;
 const uint GLYPH_STAGE_BYTES = 1024 * 1024; // 1 MiB per-frame glyph upload staging
 const uint MAX_CELLS = 16384;               // up to e.g. 256x64 cells without realloc
 
-// 96 bytes, 16-byte aligned (std140 == std430) matching shaders/grid.vert.
+// 96 bytes, 16-byte aligned (std140 == std430) matching src/shaders/grid.vert.
 struct CellInstance
 {
 	float[4] rect; // x, y, w, h (pixels)
@@ -513,7 +513,7 @@ fn bool Renderer.init(
 	// Load and build Pass 1 (instanced terminal grid) pipeline.
 	sdl3::GpuShader grid_vs = load_spirv_shader(
 		self.device,
-		"shaders/compiled/grid.vert.spv",
+		"src/shaders/compiled/grid.vert.spv",
 		sdl3::GpuShaderStage.VERTEX,
 		0,
 		1,
@@ -521,7 +521,7 @@ fn bool Renderer.init(
 	);
 	sdl3::GpuShader grid_fs = load_spirv_shader(
 		self.device,
-		"shaders/compiled/grid.frag.spv",
+		"src/shaders/compiled/grid.frag.spv",
 		sdl3::GpuShaderStage.FRAGMENT,
 		1,
 		0,
@@ -570,7 +570,7 @@ fn bool Renderer.init(
 	// Load and build Pass 2 (fullscreen post-processing shader) pipeline.
 	sdl3::GpuShader post_vs = load_spirv_shader(
 		self.device,
-		"shaders/compiled/post.vert.spv",
+		"src/shaders/compiled/post.vert.spv",
 		sdl3::GpuShaderStage.VERTEX,
 		0,
 		0,

@@ -3,15 +3,15 @@ pre-commit:
   parallel: true
   commands:
     names:
-      run: bash scripts/check_names.sh
+      run: bash tools/check.sh names
     c3_hygiene:
       glob: "*.c3"
-      run: bash scripts/check_c3_hygiene.sh
+      run: bash tools/check.sh c3_hygiene
     treefmt:
       run: treefmt --fail-on-change
     shellcheck:
       glob: "*.sh"
       run: shellcheck {staged_files}
     shaders:
-      glob: "shaders/*.{vert,frag}"
-      run: bash scripts/check_shaders.sh
+      glob: "src/shaders/*.{vert,frag}"
+      run: bash tools/check.sh shaders

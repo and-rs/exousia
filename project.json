@@ -5,7 +5,7 @@
 	"authors": [ "Exousia contributors" ],
 	"version": "0.1.0",
 	"sources": [ "src/**" ],
-	"test-sources": [ "test/**" ],
+	"test-sources": [ "tools/test/**" ],
 	"build-dir": "build",
 	"output": "build",
 	"opt": "O0",

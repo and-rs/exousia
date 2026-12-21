@@ -1,6 +1,6 @@
 // Minimal typed C ABI layer for the SDL3 3.4.20 (windowing, events, GPU API)
 // and SDL3_ttf 3.2.2 surface Exousia uses. Keep in sync with the pinned
-// headers; layout sizes are verified by tests in test/vt_test.c3.
+// headers; layout sizes are verified by tests in tools/test/vt_test.c3.
 module exousia::sdl3;
 
 typedef Window = void*;

@@ -2,7 +2,7 @@
 # Reproducible Exousia SDL3 GPU + headless libghostty-vt benchmark runner.
 set -euo pipefail
 
-c3c compile -O3 bench/bench_tool.c3 src/sdl3.c3 -l SDL3 -o build/bench_tool
+c3c compile -O3 tools/bench/bench_tool.c3 src/sdl3.c3 -l SDL3 -o build/bench_tool
 ./build/bench_tool generate build/bench-log.txt
 
 echo "=== 1. Exousia SDL3 GPU (80x24, passthrough) ==="
@@ -30,5 +30,5 @@ cat build/bench-sdl3-191x48.json
 
 echo ""
 echo "=== 4. Headless libghostty-vt microbenchmark ==="
-c3c compile -O3 bench/vt_bench.c3 src/libghostty.c3 src/sdl3.c3 -l ghostty-vt -l SDL3 -o build/vt_bench
+c3c compile -O3 tools/bench/vt_bench.c3 src/libghostty.c3 src/sdl3.c3 -l ghostty-vt -l SDL3 -o build/vt_bench
 ./build/vt_bench build/bench-log.txt

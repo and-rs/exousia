@@ -165,7 +165,7 @@ fn int run_throughput()
 	String reset = "\x1b[m\x1b[?1l\x1b[r\x1b[H\x1b[2J";
 	libc::write(1, reset.ptr, reset.len);
 
-	ZString sync_cat = "bench/sync_cat.sh";
+	ZString sync_cat = "tools/bench/sync_cat.sh";
 	for (int i = 0; i < warmup; i++)
 	{
 		if (!run_sync_cat(sync_cat, log_path)) return 1;

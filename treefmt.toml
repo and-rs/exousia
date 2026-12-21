@@ -5,7 +5,7 @@
 [global]
 excludes = [
 	"build/**",
-	"shaders/compiled/**",
+	"src/shaders/compiled/**",
 	"flake.lock",
 ]
 
@@ -21,7 +21,7 @@ includes = ["*.nix"]
 [formatter.glsl]
 command = "clang-format"
 options = ["-i", "--style=file"]
-includes = ["shaders/*.vert", "shaders/*.frag"]
+includes = ["src/shaders/*.vert", "src/shaders/*.frag"]
 
 [formatter.shell]
 command = "shfmt"

@@ -1,12 +1,18 @@
 # Project Guidelines
 
+## Directory Layout
+
+- `src/` — C3 sources, `src/shaders/` (GLSL + compiled SPIR-V), and `src/assets/` (fonts).
+- `docs/` — Documentation (`benchmarks.md`, `shaders.md`, `guidelines.md`).
+- `tools/` — Checks (`check.sh`), shader compiler (`compile_shaders.sh`), unit tests (`tools/test/`), and benchmarks (`tools/bench/`).
+
 ## Naming Conventions
 
 - **All filenames and directories must be `snake_case`** (`^[a-z0-9_]+(\.[a-z0-9_]+)*$`),
-  including `src/`, `test/`, `bench/`, `shaders/`, `scripts/`, `docs/`, and `assets/`.
-- **Exemptions:** dotfiles/dotdirs (`.gitignore`, `.editorconfig`, `.clang-format`, `.github`)
+  across `src/`, `docs/`, and `tools/`.
+- **Exemptions:** dotfiles/dotdirs (`.gitignore`, `.editorconfig`, `.clang-format`, `.c3fmt`, `.github`)
   and standard repository root files (`README.md`, `LICENSE`).
-- Checked automatically by `scripts/check_names.sh`.
+- Checked automatically by `bash tools/check.sh names`.
 
 ## Formatting & Indentation
 
@@ -25,8 +31,8 @@ treefmt
 
 | Language | Formatter / Linter |
 |---|---|
-| C3 (`*.c3`) | `c3ls --format` (`.c3fmt`) + `scripts/check_c3_hygiene.sh` |
-| GLSL (`shaders/*.vert`, `*.frag`) | `clang-format` (`.clang-format`) + `scripts/check_shaders.sh` |
+| C3 (`*.c3`) | `c3ls --format` (`.c3fmt`) + `tools/check.sh c3_hygiene` |
+| GLSL (`src/shaders/*.vert`, `*.frag`) | `clang-format` (`.clang-format`) + `tools/check.sh shaders` |
 | Bash (`*.sh`) | `shfmt` + `shellcheck` |
 | Nix (`*.nix`) | `nixfmt` |
 
@@ -37,7 +43,7 @@ treefmt
 - `PascalCase` for structs, enums, `constdef`s, and `typedef`s.
 - `SCREAMING_SNAKE_CASE` for constants.
 - Any new C ABI struct bound in `src/libghostty.c3` or `src/sdl3.c3` must have its size
-  asserted in `test/vt_test.c3` against the pinned headers.
+  asserted in `tools/test/vt_test.c3` against the pinned headers.
 
 ## Checks & Git Hooks
 
@@ -45,7 +51,7 @@ Run the complete local verification suite (naming, C3 hygiene, `treefmt`, `shell
 SPIR-V shader freshness, and `c3c test`):
 
 ```sh
-nix develop -c bash scripts/check.sh
+nix develop -c bash tools/check.sh
 ```
 
 Enable local pre-commit hooks once inside `nix develop`:
