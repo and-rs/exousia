@@ -2,7 +2,7 @@
 // Keep this file in sync with the pinned headers; it is deliberately not a
 // general binding. Opaque handles are pointers, callback pointers and sized
 // structs are passed exactly as the C API expects.
-module exousia::ghostty;
+module exousia::libghostty;
 
 typedef Terminal = void*;
 typedef RenderState = void*;

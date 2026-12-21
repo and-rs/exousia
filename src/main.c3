@@ -1,6 +1,6 @@
 module exousia;
 import std::io;
-import exousia::ghostty;
+import exousia::libghostty;
 import exousia::pty;
 import exousia::raylib;
 import exousia::terminal;
@@ -44,10 +44,10 @@ fn int utf8_encode(uint cp, char* out)
 fn ushort current_mods()
 {
 	ushort mods = 0;
-	if (raylib::is_key_down(raylib::KEY_LEFT_SHIFT) || raylib::is_key_down(raylib::KEY_RIGHT_SHIFT)) mods |= ghostty::MODS_SHIFT;
-	if (raylib::is_key_down(raylib::KEY_LEFT_CONTROL) || raylib::is_key_down(raylib::KEY_RIGHT_CONTROL)) mods |= ghostty::MODS_CTRL;
-	if (raylib::is_key_down(raylib::KEY_LEFT_ALT) || raylib::is_key_down(raylib::KEY_RIGHT_ALT)) mods |= ghostty::MODS_ALT;
-	if (raylib::is_key_down(raylib::KEY_LEFT_SUPER) || raylib::is_key_down(raylib::KEY_RIGHT_SUPER)) mods |= ghostty::MODS_SUPER;
+	if (raylib::is_key_down(raylib::KEY_LEFT_SHIFT) || raylib::is_key_down(raylib::KEY_RIGHT_SHIFT)) mods |= libghostty::MODS_SHIFT;
+	if (raylib::is_key_down(raylib::KEY_LEFT_CONTROL) || raylib::is_key_down(raylib::KEY_RIGHT_CONTROL)) mods |= libghostty::MODS_CTRL;
+	if (raylib::is_key_down(raylib::KEY_LEFT_ALT) || raylib::is_key_down(raylib::KEY_RIGHT_ALT)) mods |= libghostty::MODS_ALT;
+	if (raylib::is_key_down(raylib::KEY_LEFT_SUPER) || raylib::is_key_down(raylib::KEY_RIGHT_SUPER)) mods |= libghostty::MODS_SUPER;
 	return mods;
 }
 
@@ -56,7 +56,7 @@ fn ushort current_mods()
 // insert a literal character. Shift is already reflected in the codepoint.
 fn void handle_text(pty::Pty* p, ushort mods)
 {
-	bool shortcut = (mods & (ghostty::MODS_CTRL | ghostty::MODS_ALT | ghostty::MODS_SUPER)) != 0;
+	bool shortcut = (mods & (libghostty::MODS_CTRL | libghostty::MODS_ALT | libghostty::MODS_SUPER)) != 0;
 	for (;;)
 	{
 		int ch = raylib::get_char_pressed();
@@ -68,29 +68,29 @@ fn void handle_text(pty::Pty* p, ushort mods)
 	}
 }
 
-fn ghostty::Key special_key(int rl_key)
+fn libghostty::Key special_key(int rl_key)
 {
 	switch (rl_key)
 	{
-		case raylib::KEY_ENTER: return ghostty::Key.ENTER;
-		case raylib::KEY_KP_ENTER: return ghostty::Key.ENTER;
-		case raylib::KEY_TAB: return ghostty::Key.TAB;
-		case raylib::KEY_BACKSPACE: return ghostty::Key.BACKSPACE;
-		case raylib::KEY_ESCAPE: return ghostty::Key.ESCAPE;
-		case raylib::KEY_DELETE: return ghostty::Key.DELETE;
-		case raylib::KEY_HOME: return ghostty::Key.HOME;
-		case raylib::KEY_END: return ghostty::Key.END;
-		case raylib::KEY_PAGE_UP: return ghostty::Key.PAGE_UP;
-		case raylib::KEY_PAGE_DOWN: return ghostty::Key.PAGE_DOWN;
-		case raylib::KEY_UP: return ghostty::Key.ARROW_UP;
-		case raylib::KEY_DOWN: return ghostty::Key.ARROW_DOWN;
-		case raylib::KEY_LEFT: return ghostty::Key.ARROW_LEFT;
-		case raylib::KEY_RIGHT: return ghostty::Key.ARROW_RIGHT;
-		default: return ghostty::Key.UNIDENTIFIED;
+		case raylib::KEY_ENTER: return libghostty::Key.ENTER;
+		case raylib::KEY_KP_ENTER: return libghostty::Key.ENTER;
+		case raylib::KEY_TAB: return libghostty::Key.TAB;
+		case raylib::KEY_BACKSPACE: return libghostty::Key.BACKSPACE;
+		case raylib::KEY_ESCAPE: return libghostty::Key.ESCAPE;
+		case raylib::KEY_DELETE: return libghostty::Key.DELETE;
+		case raylib::KEY_HOME: return libghostty::Key.HOME;
+		case raylib::KEY_END: return libghostty::Key.END;
+		case raylib::KEY_PAGE_UP: return libghostty::Key.PAGE_UP;
+		case raylib::KEY_PAGE_DOWN: return libghostty::Key.PAGE_DOWN;
+		case raylib::KEY_UP: return libghostty::Key.ARROW_UP;
+		case raylib::KEY_DOWN: return libghostty::Key.ARROW_DOWN;
+		case raylib::KEY_LEFT: return libghostty::Key.ARROW_LEFT;
+		case raylib::KEY_RIGHT: return libghostty::Key.ARROW_RIGHT;
+		default: return libghostty::Key.UNIDENTIFIED;
 	}
 }
 
-// Non-text keys and Ctrl+letter combinations use Ghostty's key encoder so
+// Non-text keys and Ctrl+letter combinations use libghostty's key encoder so
 // cursor-key/backarrow/Kitty modes are honored. No text event is attached, so
 // these cannot duplicate handle_text().
 fn void handle_encoded_keys(terminal::View* view, pty::Pty* p, ushort mods)
@@ -103,31 +103,31 @@ fn void handle_encoded_keys(terminal::View* view, pty::Pty* p, ushort mods)
 	};
 	foreach (rl_key : specials)
 	{
-		ghostty::Key key = special_key(rl_key);
-		if (key == ghostty::Key.UNIDENTIFIED) continue;
+		libghostty::Key key = special_key(rl_key);
+		if (key == libghostty::Key.UNIDENTIFIED) continue;
 		if (raylib::is_key_pressed(rl_key))
 		{
-			view.send_key(p, key, ghostty::KeyAction.PRESS, mods, 0);
+			view.send_key(p, key, libghostty::KeyAction.PRESS, mods, 0);
 		}
 		else if (raylib::is_key_pressed_repeat(rl_key))
 		{
-			view.send_key(p, key, ghostty::KeyAction.REPEAT, mods, 0);
+			view.send_key(p, key, libghostty::KeyAction.REPEAT, mods, 0);
 		}
 	}
 
-	if ((mods & ghostty::MODS_CTRL) == 0) return;
+	if ((mods & libghostty::MODS_CTRL) == 0) return;
 	for (int i = 0; i < 26; i++)
 	{
 		int rl_key = raylib::KEY_A + i;
-		ghostty::Key key = (ghostty::Key)((int)ghostty::Key.A + i);
+		libghostty::Key key = (libghostty::Key)((int)libghostty::Key.A + i);
 		uint unshifted = (uint)('a' + i);
 		if (raylib::is_key_pressed(rl_key))
 		{
-			view.send_key(p, key, ghostty::KeyAction.PRESS, mods, unshifted);
+			view.send_key(p, key, libghostty::KeyAction.PRESS, mods, unshifted);
 		}
 		else if (raylib::is_key_pressed_repeat(rl_key))
 		{
-			view.send_key(p, key, ghostty::KeyAction.REPEAT, mods, unshifted);
+			view.send_key(p, key, libghostty::KeyAction.REPEAT, mods, unshifted);
 		}
 	}
 }
@@ -193,7 +193,7 @@ fn int main(String[] args)
 			pty.eof = true;
 			break;
 		}
-		// Replies queued by Ghostty's write-PTY callback go out here, after
+		// Replies queued by libghostty's write-PTY callback go out here, after
 		// terminal_vt_write has returned.
 		pty.flush();
 

@@ -5,7 +5,7 @@ import std::io;
 import libc;
 import std::os::posix;
 import std::collections::list;
-import exousia::ghostty;
+import exousia::libghostty;
 
 struct WinSize
 {
@@ -133,7 +133,7 @@ enum ReadStatus : int
 
 // Drain a bounded amount of PTY output so a noisy child cannot starve input or
 // rendering. More data remains readable on the next frame.
-fn ReadStatus Pty.drain(&self, ghostty::Terminal terminal)
+fn ReadStatus Pty.drain(&self, libghostty::Terminal terminal)
 {
 	char[4096] buf;
 	for (int i = 0; i < READS_PER_FRAME; i++)
@@ -141,7 +141,7 @@ fn ReadStatus Pty.drain(&self, ghostty::Terminal terminal)
 		sz n = libc::read(self.master, &buf[0], buf.len);
 		if (n > 0)
 		{
-			ghostty::terminal_vt_write(terminal, &buf[0], (usz)n);
+			libghostty::terminal_vt_write(terminal, &buf[0], (usz)n);
 			continue;
 		}
 		if (n == 0) return ReadStatus.EOF;
