@@ -17,10 +17,10 @@ struct Metrics
 
 fn Metrics measure_metrics(raylib::Font font, float font_size, int padding)
 {
-	raylib::Vector2 one = raylib::measure_text_ex(font, "M", font_size, 0);
+	raylib::Vector2 one  = raylib::measure_text_ex(font, "M", font_size, 0);
 	raylib::Vector2 tall = raylib::measure_text_ex(font, "Mg", font_size, 0);
-	int cell_width = (int)(one.x + 0.5f);
-	int text_height = (int)(tall.y + 0.5f);
+	int cell_width       = (int)(one.x + 0.5f);
+	int text_height      = (int)(tall.y + 0.5f);
 	if (cell_width < 1) cell_width = 1;
 	if (text_height < 1) text_height = 1;
 	int cell_height = text_height + 4;
@@ -54,7 +54,7 @@ fn void write_pty_callback(libghostty::Terminal terminal, void* userdata, char* 
 fn bool View.init(&self, ushort cols, ushort rows, pty::Pty* pty)
 {
 	*self = {};
-	View tmp = {};
+	View tmp             = {};
 	libghostty::Result r = libghostty::terminal_new(null, &tmp.terminal, cols, rows);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::terminal_set(tmp.terminal, libghostty::TerminalOption.USERDATA, (void*)pty);
 	libghostty::WritePtyFn callback = &write_pty_callback;
@@ -135,7 +135,7 @@ fn bool View.draw(&self, raylib::Font font, Metrics m)
 				libghostty::ColorRgb fg = colors.foreground;
 				libghostty::row_cells_get(self.cells, libghostty::CellData.FG_COLOR, &fg);
 				libghostty::ColorRgb bg = colors.background;
-				bool has_bg = libghostty::row_cells_get(self.cells, libghostty::CellData.BG_COLOR, &bg) == libghostty::Result.SUCCESS;
+				bool has_bg             = libghostty::row_cells_get(self.cells, libghostty::CellData.BG_COLOR, &bg) == libghostty::Result.SUCCESS;
 				if ((style.flags & libghostty::STYLE_FLAG_INVERSE) != 0)
 				{
 					libghostty::ColorRgb tmp = fg;
@@ -147,14 +147,14 @@ fn bool View.draw(&self, raylib::Font font, Metrics m)
 
 				char[64] utf8;
 				libghostty::Buffer text = { .ptr = &utf8[0], .cap = utf8.len, .len = 0 };
-				libghostty::Result tr = libghostty::row_cells_get(self.cells, libghostty::CellData.GRAPHEMES_UTF8, &text);
+				libghostty::Result tr   = libghostty::row_cells_get(self.cells, libghostty::CellData.GRAPHEMES_UTF8, &text);
 				if (tr == libghostty::Result.SUCCESS && text.len > 0 && text.len < utf8.len)
 				{
 					utf8[text.len] = 0;
 					if ((style.flags & libghostty::STYLE_FLAG_INVISIBLE) == 0)
 					{
 						raylib::Vector2 pos = { .x = (float)x, .y = (float)y + m.text_y_offset };
-						raylib::Color tint = to_raylib_color(fg, 255);
+						raylib::Color tint  = to_raylib_color(fg, 255);
 						raylib::draw_text_ex(font, (ZString)&utf8[0], pos, m.font_size, 0, tint);
 						if ((style.flags & libghostty::STYLE_FLAG_BOLD) != 0)
 						{
@@ -170,12 +170,15 @@ fn bool View.draw(&self, raylib::Font font, Metrics m)
 	}
 
 	libghostty::RenderCursor cursor = { .size = libghostty::RenderCursor::size };
-	if (libghostty::render_state_get(self.state, libghostty::RenderData.CURSOR, &cursor) == libghostty::Result.SUCCESS
-		&& cursor.visible && cursor.viewport_has_value)
+	if (libghostty::render_state_get(
+		self.state,
+		libghostty::RenderData.CURSOR,
+		&cursor
+	) == libghostty::Result.SUCCESS && cursor.visible && cursor.viewport_has_value)
 	{
 		libghostty::ColorRgb c = colors.cursor_has_value ? colors.cursor : colors.foreground;
-		int cx = m.padding + (int)cursor.viewport_x * m.cell_width;
-		int cy = m.padding + (int)cursor.viewport_y * m.cell_height;
+		int cx                 = m.padding + (int)cursor.viewport_x * m.cell_width;
+		int cy                 = m.padding + (int)cursor.viewport_y * m.cell_height;
 		switch (cursor.visual_style)
 		{
 			case libghostty::CursorStyle.BAR:
@@ -201,7 +204,7 @@ fn bool View.draw(&self, raylib::Font font, Metrics m)
 // backarrow mode, modifyOtherKeys and enabled Kitty flags are respected.
 fn void View.send_key(&self, pty::Pty* target, libghostty::Key key, libghostty::KeyAction action, ushort mods, uint unshifted)
 {
-	libghostty::Result r = libghostty::key_encoder_set_from_terminal(self.encoder, self.terminal);
+	libghostty::Result r           = libghostty::key_encoder_set_from_terminal(self.encoder, self.terminal);
 	libghostty::StringView no_text = { .ptr = null, .len = 0 };
 	if (r == libghostty::Result.SUCCESS) r = libghostty::key_event_set_key(self.event, key);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::key_event_set_action(self.event, action);

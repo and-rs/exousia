@@ -20,8 +20,8 @@ extern fn CInt execl(ZString path, ZString arg, ...);
 extern fn CInt usleep(uint usec);
 
 // Linux x86_64 values from fcntl.h.
-const CInt F_GETFL = 3;
-const CInt F_SETFL = 4;
+const CInt F_GETFL    = 3;
+const CInt F_SETFL    = 4;
 const CInt O_NONBLOCK = 0x800;
 
 const CInt READS_PER_FRAME = 32;
@@ -49,9 +49,9 @@ fn bool Pty.spawn(&self, ushort cols, ushort rows)
 	self.eof = false;
 	self.pending_offset = 0;
 	self.pending.init(mem, 256);
-	WinSize ws = { .ws_row = rows, .ws_col = cols };
+	WinSize ws  =  { .ws_row = rows, .ws_col = cols };
 	CInt master = -1;
-	Pid_t pid = forkpty(&master, null, null, &ws);
+	Pid_t pid   =  forkpty(&master, null, null, &ws);
 	if (pid < 0)
 	{
 		io::eprintfn("exousia: forkpty failed: %s", libc::strerror((CInt)libc::errno()));
@@ -94,8 +94,7 @@ fn void Pty.flush(&self)
 	if (self.master < 0) return;
 	while (self.pending_offset < self.pending.size)
 	{
-		sz n = libc::write(self.master, &self.pending.entries[self.pending_offset],
-			(usz)(self.pending.size - self.pending_offset));
+		sz n = libc::write(self.master, &self.pending.entries[self.pending_offset], (usz)(self.pending.size - self.pending_offset));
 		if (n > 0)
 		{
 			self.pending_offset += n;

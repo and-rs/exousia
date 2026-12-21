@@ -5,12 +5,12 @@ import exousia::pty;
 import exousia::raylib;
 import exousia::terminal;
 
-const ushort COLS = 80;
-const ushort ROWS = 24;
-const int FONT_SIZE = 20;
-const int PADDING = 8;
-const ZString FONT_PATH = "assets/JetBrainsMono-Regular.ttf";
-const int INITIAL_CELL_WIDTH = 12;
+const ushort COLS             = 80;
+const ushort ROWS             = 24;
+const int FONT_SIZE           = 20;
+const int PADDING             = 8;
+const ZString FONT_PATH       = "assets/JetBrainsMono-Regular.ttf";
+const int INITIAL_CELL_WIDTH  = 12;
 const int INITIAL_CELL_HEIGHT = 28;
 
 fn int utf8_encode(uint cp, char* out)
@@ -72,21 +72,21 @@ fn libghostty::Key special_key(int rl_key)
 {
 	switch (rl_key)
 	{
-		case raylib::KEY_ENTER: return libghostty::Key.ENTER;
-		case raylib::KEY_KP_ENTER: return libghostty::Key.ENTER;
-		case raylib::KEY_TAB: return libghostty::Key.TAB;
+		case raylib::KEY_ENTER:     return libghostty::Key.ENTER;
+		case raylib::KEY_KP_ENTER:  return libghostty::Key.ENTER;
+		case raylib::KEY_TAB:       return libghostty::Key.TAB;
 		case raylib::KEY_BACKSPACE: return libghostty::Key.BACKSPACE;
-		case raylib::KEY_ESCAPE: return libghostty::Key.ESCAPE;
-		case raylib::KEY_DELETE: return libghostty::Key.DELETE;
-		case raylib::KEY_HOME: return libghostty::Key.HOME;
-		case raylib::KEY_END: return libghostty::Key.END;
-		case raylib::KEY_PAGE_UP: return libghostty::Key.PAGE_UP;
+		case raylib::KEY_ESCAPE:    return libghostty::Key.ESCAPE;
+		case raylib::KEY_DELETE:    return libghostty::Key.DELETE;
+		case raylib::KEY_HOME:      return libghostty::Key.HOME;
+		case raylib::KEY_END:       return libghostty::Key.END;
+		case raylib::KEY_PAGE_UP:   return libghostty::Key.PAGE_UP;
 		case raylib::KEY_PAGE_DOWN: return libghostty::Key.PAGE_DOWN;
-		case raylib::KEY_UP: return libghostty::Key.ARROW_UP;
-		case raylib::KEY_DOWN: return libghostty::Key.ARROW_DOWN;
-		case raylib::KEY_LEFT: return libghostty::Key.ARROW_LEFT;
-		case raylib::KEY_RIGHT: return libghostty::Key.ARROW_RIGHT;
-		default: return libghostty::Key.UNIDENTIFIED;
+		case raylib::KEY_UP:        return libghostty::Key.ARROW_UP;
+		case raylib::KEY_DOWN:      return libghostty::Key.ARROW_DOWN;
+		case raylib::KEY_LEFT:      return libghostty::Key.ARROW_LEFT;
+		case raylib::KEY_RIGHT:     return libghostty::Key.ARROW_RIGHT;
+		default:                    return libghostty::Key.UNIDENTIFIED;
 	}
 }
 
@@ -96,10 +96,20 @@ fn libghostty::Key special_key(int rl_key)
 fn void handle_encoded_keys(terminal::View* view, pty::Pty* p, ushort mods)
 {
 	int[14] specials = {
-		raylib::KEY_ENTER, raylib::KEY_KP_ENTER, raylib::KEY_TAB, raylib::KEY_BACKSPACE,
-		raylib::KEY_ESCAPE, raylib::KEY_DELETE, raylib::KEY_HOME, raylib::KEY_END,
-		raylib::KEY_PAGE_UP, raylib::KEY_PAGE_DOWN, raylib::KEY_UP, raylib::KEY_DOWN,
-		raylib::KEY_LEFT, raylib::KEY_RIGHT,
+		raylib::KEY_ENTER,
+		raylib::KEY_KP_ENTER,
+		raylib::KEY_TAB,
+		raylib::KEY_BACKSPACE,
+		raylib::KEY_ESCAPE,
+		raylib::KEY_DELETE,
+		raylib::KEY_HOME,
+		raylib::KEY_END,
+		raylib::KEY_PAGE_UP,
+		raylib::KEY_PAGE_DOWN,
+		raylib::KEY_UP,
+		raylib::KEY_DOWN,
+		raylib::KEY_LEFT,
+		raylib::KEY_RIGHT,
 	};
 	foreach (rl_key : specials)
 	{
@@ -118,9 +128,9 @@ fn void handle_encoded_keys(terminal::View* view, pty::Pty* p, ushort mods)
 	if ((mods & libghostty::MODS_CTRL) == 0) return;
 	for (int i = 0; i < 26; i++)
 	{
-		int rl_key = raylib::KEY_A + i;
+		int rl_key          = raylib::KEY_A + i;
 		libghostty::Key key = (libghostty::Key)((int)libghostty::Key.A + i);
-		uint unshifted = (uint)('a' + i);
+		uint unshifted      = (uint)('a' + i);
 		if (raylib::is_key_pressed(rl_key))
 		{
 			view.send_key(p, key, libghostty::KeyAction.PRESS, mods, unshifted);
@@ -156,14 +166,14 @@ fn int main(String[] args)
 	defer view.deinit();
 
 	raylib::set_trace_log_level(raylib::LOG_WARNING);
-	raylib::init_window(COLS * INITIAL_CELL_WIDTH + PADDING * 2,
-		ROWS * INITIAL_CELL_HEIGHT + PADDING * 2, "Exousia");
+	raylib::init_window(COLS * INITIAL_CELL_WIDTH + PADDING * 2, ROWS * INITIAL_CELL_HEIGHT + PADDING * 2, "Exousia");
 	if (!raylib::is_window_ready())
 	{
 		io::eprintfn("exousia: failed to open window (Raylib needs a Wayland or X11 display)");
 		return 1;
 	}
 	defer raylib::close_window();
+
 	// Escape belongs to the shell, not to Raylib's default exit-key handling.
 	raylib::set_exit_key(raylib::KEY_NULL);
 	raylib::set_target_fps(60);
@@ -177,8 +187,9 @@ fn int main(String[] args)
 	defer raylib::unload_font(font);
 
 	terminal::Metrics metrics = terminal::measure_metrics(font, (float)FONT_SIZE, PADDING);
-	int width = (int)COLS * metrics.cell_width + metrics.padding * 2;
-	int height = (int)ROWS * metrics.cell_height + metrics.padding * 2;
+	int width                 = (int)COLS * metrics.cell_width + metrics.padding * 2;
+	int height                = (int)ROWS * metrics.cell_height + metrics.padding * 2;
+
 	raylib::set_window_size(width, height);
 
 	while (!raylib::window_should_close() && !pty.eof)
