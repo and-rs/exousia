@@ -1,5 +1,7 @@
 module exousia::vt_test;
 import exousia::libghostty;
+import exousia::sdl3;
+import exousia::gpu;
 import std::core::test;
 
 alias ColorRgb = libghostty::ColorRgb;
@@ -179,4 +181,41 @@ fn void abi_error_paths_return_status() @test
 	test::eq(libghostty::Result.SUCCESS, libghostty::key_encoder_encode(encoder, event, &out[0], out.len, &written));
 	test::eq(1, (int)written);
 	test::eq(3, (int)out[0]);
+}
+
+fn void sdl3_and_gpu_abi_layout_matches_pinned_headers() @test
+{
+	// Values measured from the pinned SDL3 3.4.20 headers on x86_64.
+	test::eq(128, sdl3::Event::size);
+	test::eq(40, sdl3::KeyboardEvent::size);
+	test::eq(32, sdl3::TextInputEvent::size);
+	test::eq(32, sdl3::WindowEvent::size);
+	test::eq(4, sdl3::Color::size);
+	test::eq(16, sdl3::FColor::size);
+	test::eq(48, sdl3::Surface::size);
+	test::eq(56, sdl3::GpuShaderCreateInfo::size);
+	test::eq(36, sdl3::GpuTextureCreateInfo::size);
+	test::eq(12, sdl3::GpuBufferCreateInfo::size);
+	test::eq(12, sdl3::GpuTransferBufferCreateInfo::size);
+	test::eq(52, sdl3::GpuSamplerCreateInfo::size);
+	test::eq(32, sdl3::GpuColorTargetBlendState::size);
+	test::eq(36, sdl3::GpuColorTargetDescription::size);
+	test::eq(24, sdl3::GpuGraphicsPipelineTargetInfo::size);
+	test::eq(32, sdl3::GpuVertexInputState::size);
+	test::eq(28, sdl3::GpuRasterizerState::size);
+	test::eq(12, sdl3::GpuMultisampleState::size);
+	test::eq(44, sdl3::GpuDepthStencilState::size);
+	test::eq(168, sdl3::GpuGraphicsPipelineCreateInfo::size);
+	test::eq(64, sdl3::GpuColorTargetInfo::size);
+	test::eq(24, sdl3::GpuViewport::size);
+	test::eq(24, sdl3::GpuTextureTransferInfo::size);
+	test::eq(16, sdl3::GpuTransferBufferLocation::size);
+	test::eq(40, sdl3::GpuTextureRegion::size);
+	test::eq(16, sdl3::GpuBufferRegion::size);
+	test::eq(16, sdl3::GpuTextureSamplerBinding::size);
+
+	// GPU std140/std430 shader buffer structs (all 16-byte aligned).
+	test::eq(96, gpu::CellInstance::size);
+	test::eq(32, gpu::GridUniforms::size);
+	test::eq(64, gpu::PostUniforms::size);
 }

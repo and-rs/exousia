@@ -1,218 +1,352 @@
 module exousia;
 import std::io;
+import std::collections::list;
+import libc;
 import exousia::libghostty;
 import exousia::pty;
-import exousia::raylib;
+import exousia::sdl3;
+import exousia::gpu;
 import exousia::terminal;
 
-const ushort COLS             = 80;
-const ushort ROWS             = 24;
-const int FONT_SIZE           = 20;
-const int PADDING             = 8;
-const ZString FONT_PATH       = "assets/JetBrainsMono-Regular.ttf";
-const int INITIAL_CELL_WIDTH  = 12;
-const int INITIAL_CELL_HEIGHT = 28;
+const ushort DEFAULT_COLS = 80;
+const ushort DEFAULT_ROWS = 24;
+const float FONT_SIZE = 20.0f;
+const int PADDING = 8;
+const ZString FONT_PATH = "assets/JetBrainsMono-Regular.ttf";
+const String DEFAULT_POST_SHADER = "shaders/compiled/post_passthrough.frag.spv";
+const String CRT_POST_SHADER = "shaders/compiled/post_crt.frag.spv";
 
-fn int utf8_encode(uint cp, char* out)
-{
-	if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
-	if (cp < 0x80)
-	{
-		out[0] = (char)cp;
-		return 1;
-	}
-	if (cp < 0x800)
-	{
-		out[0] = (char)(0xC0 | (cp >> 6));
-		out[1] = (char)(0x80 | (cp & 0x3F));
-		return 2;
-	}
-	if (cp < 0x10000)
-	{
-		out[0] = (char)(0xE0 | (cp >> 12));
-		out[1] = (char)(0x80 | ((cp >> 6) & 0x3F));
-		out[2] = (char)(0x80 | (cp & 0x3F));
-		return 3;
-	}
-	out[0] = (char)(0xF0 | (cp >> 18));
-	out[1] = (char)(0x80 | ((cp >> 12) & 0x3F));
-	out[2] = (char)(0x80 | ((cp >> 6) & 0x3F));
-	out[3] = (char)(0x80 | (cp & 0x3F));
-	return 4;
-}
-
-fn ushort current_mods()
+fn ushort sdl_to_vt_mods(ushort sdl_mod) @inline
 {
 	ushort mods = 0;
-	if (raylib::is_key_down(raylib::KEY_LEFT_SHIFT) || raylib::is_key_down(raylib::KEY_RIGHT_SHIFT)) mods |= libghostty::MODS_SHIFT;
-	if (raylib::is_key_down(raylib::KEY_LEFT_CONTROL) || raylib::is_key_down(raylib::KEY_RIGHT_CONTROL)) mods |= libghostty::MODS_CTRL;
-	if (raylib::is_key_down(raylib::KEY_LEFT_ALT) || raylib::is_key_down(raylib::KEY_RIGHT_ALT)) mods |= libghostty::MODS_ALT;
-	if (raylib::is_key_down(raylib::KEY_LEFT_SUPER) || raylib::is_key_down(raylib::KEY_RIGHT_SUPER)) mods |= libghostty::MODS_SUPER;
+	if ((sdl_mod & sdl3::KMOD_SHIFT) != 0) mods |= libghostty::MODS_SHIFT;
+	if ((sdl_mod & sdl3::KMOD_CTRL) != 0) mods |= libghostty::MODS_CTRL;
+	if ((sdl_mod & sdl3::KMOD_ALT) != 0) mods |= libghostty::MODS_ALT;
+	if ((sdl_mod & sdl3::KMOD_GUI) != 0) mods |= libghostty::MODS_SUPER;
 	return mods;
 }
 
-// Printable text comes from Raylib's Unicode character queue. Shortcut
-// modifiers suppress it so Ctrl+C (and other Ctrl+letter keys) cannot also
-// insert a literal character. Shift is already reflected in the codepoint.
-fn void handle_text(pty::Pty* p, ushort mods)
+fn libghostty::Key scancode_to_vt_key(int scancode)
 {
-	bool shortcut = (mods & (libghostty::MODS_CTRL | libghostty::MODS_ALT | libghostty::MODS_SUPER)) != 0;
-	for (;;)
+	if (scancode >= sdl3::SCANCODE_A && scancode <= sdl3::SCANCODE_Z)
 	{
-		int ch = raylib::get_char_pressed();
-		if (ch == 0) break;
-		if (shortcut || ch < 0x20 || ch == 0x7f) continue;
-		char[4] utf8;
-		int n = utf8_encode((uint)ch, &utf8[0]);
-		if (n > 0) p.send(&utf8[0], (usz)n);
+		return (libghostty::Key)((int)libghostty::Key.A + (scancode - sdl3::SCANCODE_A));
+	}
+	if (scancode >= sdl3::SCANCODE_F1 && scancode <= sdl3::SCANCODE_F12)
+	{
+		return (libghostty::Key)((int)libghostty::Key.F1 + (scancode - sdl3::SCANCODE_F1));
+	}
+	switch (scancode)
+	{
+		case sdl3::SCANCODE_RETURN: return libghostty::Key.ENTER;
+		case sdl3::SCANCODE_KP_ENTER: return libghostty::Key.ENTER;
+		case sdl3::SCANCODE_TAB: return libghostty::Key.TAB;
+		case sdl3::SCANCODE_BACKSPACE: return libghostty::Key.BACKSPACE;
+		case sdl3::SCANCODE_ESCAPE: return libghostty::Key.ESCAPE;
+		case sdl3::SCANCODE_DELETE: return libghostty::Key.DELETE;
+		case sdl3::SCANCODE_HOME: return libghostty::Key.HOME;
+		case sdl3::SCANCODE_END: return libghostty::Key.END;
+		case sdl3::SCANCODE_PAGEUP: return libghostty::Key.PAGE_UP;
+		case sdl3::SCANCODE_PAGEDOWN: return libghostty::Key.PAGE_DOWN;
+		case sdl3::SCANCODE_UP: return libghostty::Key.ARROW_UP;
+		case sdl3::SCANCODE_DOWN: return libghostty::Key.ARROW_DOWN;
+		case sdl3::SCANCODE_LEFT: return libghostty::Key.ARROW_LEFT;
+		case sdl3::SCANCODE_RIGHT: return libghostty::Key.ARROW_RIGHT;
+		default: return libghostty::Key.UNIDENTIFIED;
 	}
 }
 
-fn libghostty::Key special_key(int rl_key)
+fn bool is_special_scancode(int scancode) @inline
 {
-	switch (rl_key)
+	if (scancode >= sdl3::SCANCODE_F1 && scancode <= sdl3::SCANCODE_F12) return true;
+	switch (scancode)
 	{
-		case raylib::KEY_ENTER:     return libghostty::Key.ENTER;
-		case raylib::KEY_KP_ENTER:  return libghostty::Key.ENTER;
-		case raylib::KEY_TAB:       return libghostty::Key.TAB;
-		case raylib::KEY_BACKSPACE: return libghostty::Key.BACKSPACE;
-		case raylib::KEY_ESCAPE:    return libghostty::Key.ESCAPE;
-		case raylib::KEY_DELETE:    return libghostty::Key.DELETE;
-		case raylib::KEY_HOME:      return libghostty::Key.HOME;
-		case raylib::KEY_END:       return libghostty::Key.END;
-		case raylib::KEY_PAGE_UP:   return libghostty::Key.PAGE_UP;
-		case raylib::KEY_PAGE_DOWN: return libghostty::Key.PAGE_DOWN;
-		case raylib::KEY_UP:        return libghostty::Key.ARROW_UP;
-		case raylib::KEY_DOWN:      return libghostty::Key.ARROW_DOWN;
-		case raylib::KEY_LEFT:      return libghostty::Key.ARROW_LEFT;
-		case raylib::KEY_RIGHT:     return libghostty::Key.ARROW_RIGHT;
-		default:                    return libghostty::Key.UNIDENTIFIED;
+		case sdl3::SCANCODE_RETURN:
+		case sdl3::SCANCODE_KP_ENTER:
+		case sdl3::SCANCODE_TAB:
+		case sdl3::SCANCODE_BACKSPACE:
+		case sdl3::SCANCODE_ESCAPE:
+		case sdl3::SCANCODE_DELETE:
+		case sdl3::SCANCODE_HOME:
+		case sdl3::SCANCODE_END:
+		case sdl3::SCANCODE_PAGEUP:
+		case sdl3::SCANCODE_PAGEDOWN:
+		case sdl3::SCANCODE_UP:
+		case sdl3::SCANCODE_DOWN:
+		case sdl3::SCANCODE_LEFT:
+		case sdl3::SCANCODE_RIGHT:
+			return true;
+		default:
+			return false;
 	}
 }
 
-// Non-text keys and Ctrl+letter combinations use libghostty's key encoder so
-// cursor-key/backarrow/Kitty modes are honored. No text event is attached, so
-// these cannot duplicate handle_text().
-fn void handle_encoded_keys(terminal::View* view, pty::Pty* p, ushort mods)
+fn void handle_key_event(terminal::View* view, pty::Pty* p, sdl3::KeyboardEvent* ev)
 {
-	int[14] specials = {
-		raylib::KEY_ENTER,
-		raylib::KEY_KP_ENTER,
-		raylib::KEY_TAB,
-		raylib::KEY_BACKSPACE,
-		raylib::KEY_ESCAPE,
-		raylib::KEY_DELETE,
-		raylib::KEY_HOME,
-		raylib::KEY_END,
-		raylib::KEY_PAGE_UP,
-		raylib::KEY_PAGE_DOWN,
-		raylib::KEY_UP,
-		raylib::KEY_DOWN,
-		raylib::KEY_LEFT,
-		raylib::KEY_RIGHT,
-	};
-	foreach (rl_key : specials)
+	ushort mods = sdl_to_vt_mods(ev.mod);
+	libghostty::KeyAction action = ev.repeat ? libghostty::KeyAction.REPEAT : libghostty::KeyAction.PRESS;
+
+	if (is_special_scancode(ev.scancode))
 	{
-		libghostty::Key key = special_key(rl_key);
-		if (key == libghostty::Key.UNIDENTIFIED) continue;
-		if (raylib::is_key_pressed(rl_key))
+		libghostty::Key key = scancode_to_vt_key(ev.scancode);
+		if (key != libghostty::Key.UNIDENTIFIED)
 		{
-			view.send_key(p, key, libghostty::KeyAction.PRESS, mods, 0);
+			view.send_key(p, key, action, mods, 0);
 		}
-		else if (raylib::is_key_pressed_repeat(rl_key))
-		{
-			view.send_key(p, key, libghostty::KeyAction.REPEAT, mods, 0);
-		}
+		return;
 	}
 
-	if ((mods & libghostty::MODS_CTRL) == 0) return;
-	for (int i = 0; i < 26; i++)
+	// Ctrl/Alt letter shortcuts go through libghostty's key encoder (and
+	// text input suppresses them when Ctrl/Alt/Super is held).
+	if ((mods & (libghostty::MODS_CTRL | libghostty::MODS_ALT)) != 0
+		&& ev.scancode >= sdl3::SCANCODE_A && ev.scancode <= sdl3::SCANCODE_Z)
 	{
-		int rl_key          = raylib::KEY_A + i;
-		libghostty::Key key = (libghostty::Key)((int)libghostty::Key.A + i);
-		uint unshifted      = (uint)('a' + i);
-		if (raylib::is_key_pressed(rl_key))
-		{
-			view.send_key(p, key, libghostty::KeyAction.PRESS, mods, unshifted);
-		}
-		else if (raylib::is_key_pressed_repeat(rl_key))
-		{
-			view.send_key(p, key, libghostty::KeyAction.REPEAT, mods, unshifted);
-		}
+		libghostty::Key key = scancode_to_vt_key(ev.scancode);
+		uint unshifted = (uint)('a' + (ev.scancode - sdl3::SCANCODE_A));
+		view.send_key(p, key, action, mods, unshifted);
 	}
 }
 
-fn void handle_input(terminal::View* view, pty::Pty* p)
+fn void handle_text_event(pty::Pty* p, sdl3::TextInputEvent* ev, ushort active_mods)
 {
-	ushort mods = current_mods();
-	handle_text(p, mods);
-	handle_encoded_keys(view, p, mods);
+	if (!ev.text) return;
+	if ((active_mods & (libghostty::MODS_CTRL | libghostty::MODS_ALT | libghostty::MODS_SUPER)) != 0) return;
+	usz len = libc::strlen(ev.text);
+	if (len > 0)
+	{
+		p.send((char*)ev.text, len);
+	}
+}
+
+fn ushort parse_ushort(String s, ushort fallback)
+{
+	int v = 0;
+	if (s.len == 0) return fallback;
+	for (usz i = 0; i < s.len; i++)
+	{
+		char c = s[i];
+		if (c < '0' || c > '9') return fallback;
+		v = v * 10 + (int)(c - '0');
+		if (v > 512) return fallback;
+	}
+	if (v <= 0) return fallback;
+	return (ushort)v;
+}
+
+fn void print_frame_stats(List{double}* frame_ms)
+{
+	if (frame_ms.size == 0) return;
+	// Simple insertion/selection sort for median/p95 reporting on exit.
+	sz n = frame_ms.size;
+	for (sz i = 1; i < n; i++)
+	{
+		double key = (*frame_ms)[i];
+		sz j = i;
+		while (j > 0 && (*frame_ms)[j - 1] > key)
+		{
+			(*frame_ms)[j] = (*frame_ms)[j - 1];
+			j--;
+		}
+		(*frame_ms)[j] = key;
+	}
+	double sum = 0.0;
+	for (sz i = 0; i < n; i++) sum += (*frame_ms)[i];
+	double mean = sum / (double)n;
+	double median = (*frame_ms)[n / 2];
+	double p95 = (*frame_ms)[(n * 95) / 100];
+	double max_v = (*frame_ms)[n - 1];
+	io::eprintfn("exousia-stats: frames=%d mean_ms=%.3f median_ms=%.3f p95_ms=%.3f max_ms=%.3f",
+		(int)n, mean, median, p95, max_v);
 }
 
 fn int main(String[] args)
 {
-	// Spawn the shell before any GUI library is initialized (Raylib starts
-	// helper threads and a GL context, which must not exist across forkpty).
+	ushort cols = DEFAULT_COLS;
+	ushort rows = DEFAULT_ROWS;
+	String post_shader = DEFAULT_POST_SHADER;
+	bool animated_post = false;
+	bool bench_stats = false;
+	bool has_present_override = false;
+	sdl3::GpuPresentMode present_mode = sdl3::GpuPresentMode.MAILBOX;
+	String[] child_cmd = {};
+
+	ZString env_shader = libc::getenv("EXOUSIA_SHADER");
+	if (env_shader && env_shader[0] != 0)
+	{
+		post_shader = env_shader.str_view();
+		animated_post = true;
+	}
+	ZString env_stats = libc::getenv("EXOUSIA_BENCH_STATS");
+	if (env_stats && env_stats[0] == '1') bench_stats = true;
+
+	for (usz i = 1; i < args.len; i++)
+	{
+		String a = args[i];
+		if (a == "--crt")
+		{
+			post_shader = CRT_POST_SHADER;
+			animated_post = true;
+		}
+		else if (a == "--shader" && i + 1 < args.len)
+		{
+			post_shader = args[++i];
+			animated_post = true;
+		}
+		else if (a == "--cols" && i + 1 < args.len)
+		{
+			cols = parse_ushort(args[++i], DEFAULT_COLS);
+		}
+		else if (a == "--rows" && i + 1 < args.len)
+		{
+			rows = parse_ushort(args[++i], DEFAULT_ROWS);
+		}
+		else if (a == "--present-mode" && i + 1 < args.len)
+		{
+			String pm = args[++i];
+			has_present_override = true;
+			if (pm == "vsync")
+			{
+				present_mode = sdl3::GpuPresentMode.VSYNC;
+			}
+			else if (pm == "immediate")
+			{
+				present_mode = sdl3::GpuPresentMode.IMMEDIATE;
+			}
+			else if (pm == "mailbox")
+			{
+				present_mode = sdl3::GpuPresentMode.MAILBOX;
+			}
+			else
+			{
+				has_present_override = false;
+			}
+		}
+		else if (a == "--bench-stats")
+		{
+			bench_stats = true;
+		}
+		else if (a == "-e" && i + 1 < args.len)
+		{
+			child_cmd = args[(i + 1)..];
+			break;
+		}
+	}
+
+	// Spawn the shell/command before SDL3 initializes GPU/window helper threads.
 	pty::Pty pty = {};
 	defer pty.close();
-	if (!pty.spawn(COLS, ROWS)) return 1;
+	if (!pty.spawn(cols, rows, child_cmd)) return 1;
 
 	terminal::View view = {};
-	if (!view.init(COLS, ROWS, &pty))
+	if (!view.init(cols, rows, &pty))
 	{
 		io::eprintfn("exousia: failed to initialize libghostty-vt handles");
 		return 1;
 	}
 	defer view.deinit();
 
-	raylib::set_trace_log_level(raylib::LOG_WARNING);
-	raylib::init_window(COLS * INITIAL_CELL_WIDTH + PADDING * 2, ROWS * INITIAL_CELL_HEIGHT + PADDING * 2, "Exousia");
-	if (!raylib::is_window_ready())
+	gpu::Renderer renderer = {};
+	if (!renderer.init(FONT_PATH, FONT_SIZE, PADDING, cols, rows, post_shader, animated_post,
+		present_mode, has_present_override))
 	{
-		io::eprintfn("exousia: failed to open window (Raylib needs a Wayland or X11 display)");
 		return 1;
 	}
-	defer raylib::close_window();
+	defer renderer.deinit();
 
-	// Escape belongs to the shell, not to Raylib's default exit-key handling.
-	raylib::set_exit_key(raylib::KEY_NULL);
-	raylib::set_target_fps(60);
+	List{double} frame_times_ms;
+	frame_times_ms.init(mem, 256);
+	defer frame_times_ms.free();
 
-	raylib::Font font = raylib::load_font_ex(FONT_PATH, FONT_SIZE, null, 0);
-	if (!raylib::is_font_valid(font))
-	{
-		io::eprintfn("exousia: failed to load font: %s", FONT_PATH);
-		return 1;
-	}
-	defer raylib::unload_font(font);
+	bool running = true;
+	bool force_draw = true;
+	ushort active_mods = 0;
 
-	terminal::Metrics metrics = terminal::measure_metrics(font, (float)FONT_SIZE, PADDING);
-	int width                 = (int)COLS * metrics.cell_width + metrics.padding * 2;
-	int height                = (int)ROWS * metrics.cell_height + metrics.padding * 2;
-
-	raylib::set_window_size(width, height);
-
-	while (!raylib::window_should_close() && !pty.eof)
+	while (running && !pty.eof)
 	{
 		pty.flush();
-		handle_input(&view, &pty);
 
-		pty::ReadStatus status = pty.drain(view.terminal);
-		if (status != pty::ReadStatus.OK)
+		bool had_events = false;
+		sdl3::Event ev;
+		while (sdl3::poll_event(&ev))
 		{
-			if (status == pty::ReadStatus.ERROR) io::eprintfn("exousia: PTY output failed");
+			had_events = true;
+			switch (ev.type)
+			{
+				case sdl3::EVENT_QUIT:
+				case sdl3::EVENT_WINDOW_CLOSE_REQUESTED:
+					running = false;
+				case sdl3::EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+				case sdl3::EVENT_WINDOW_RESIZED:
+					force_draw = true;
+				case sdl3::EVENT_KEY_DOWN:
+					active_mods = sdl_to_vt_mods(ev.key.mod);
+					handle_key_event(&view, &pty, &ev.key);
+				case sdl3::EVENT_KEY_UP:
+					active_mods = sdl_to_vt_mods(ev.key.mod);
+				case sdl3::EVENT_TEXT_INPUT:
+					handle_text_event(&pty, &ev.text, active_mods);
+				default:
+					break;
+			}
+		}
+		if (!running) break;
+
+		pty::DrainResult drain = pty.drain(view.terminal, 4_000_000);
+		if (drain.status != pty::ReadStatus.OK)
+		{
+			if (drain.status == pty::ReadStatus.ERROR) io::eprintfn("exousia: PTY output failed");
 			pty.eof = true;
 			break;
 		}
-		// Replies queued by libghostty's write-PTY callback go out here, after
-		// terminal_vt_write has returned.
+		// Replies queued by libghostty's write-PTY callback (e.g. DSR ESC[6n])
+		// go out immediately after terminal_vt_write returns.
 		pty.flush();
 
-		if (!view.draw(font, metrics))
+		ulong t0 = bench_stats ? sdl3::get_ticks_ns() : 0;
+		terminal::DrawResult dr = view.draw(&renderer, force_draw);
+		if (!dr.ok)
 		{
 			io::eprintfn("exousia: rendering failed");
 			return 1;
 		}
+		if (dr.rendered)
+		{
+			force_draw = false;
+			if (bench_stats)
+			{
+				double ms = (double)(sdl3::get_ticks_ns() - t0) * 1e-6;
+				frame_times_ms.push(ms);
+			}
+		}
+
+		// When completely idle, sleep briefly waiting for events so CPU stays near 0%,
+		// while waking immediately on keyboard/window events or within 1 ms for PTY output.
+		if (!drain.more_pending && drain.bytes_read == 0 && !had_events && !renderer.animated_post)
+		{
+			if (sdl3::wait_event_timeout(&ev, 1))
+			{
+				switch (ev.type)
+				{
+					case sdl3::EVENT_QUIT:
+					case sdl3::EVENT_WINDOW_CLOSE_REQUESTED:
+						running = false;
+					case sdl3::EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+					case sdl3::EVENT_WINDOW_RESIZED:
+						force_draw = true;
+					case sdl3::EVENT_KEY_DOWN:
+						active_mods = sdl_to_vt_mods(ev.key.mod);
+						handle_key_event(&view, &pty, &ev.key);
+					case sdl3::EVENT_KEY_UP:
+						active_mods = sdl_to_vt_mods(ev.key.mod);
+					case sdl3::EVENT_TEXT_INPUT:
+						handle_text_event(&pty, &ev.text, active_mods);
+					default:
+						break;
+				}
+			}
+		}
 	}
+
+	if (bench_stats) print_frame_stats(&frame_times_ms);
 	return 0;
 }

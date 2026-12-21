@@ -1,37 +1,13 @@
-// libghostty-backed terminal view: owns the VT handles, draws a frame from the
-// render-state API, and encodes special keys/modes with libghostty's key encoder.
+// libghostty-backed terminal view: owns the VT handles, extracts cell instances
+// from libghostty's render-state API into the SDL3 GPU pipeline, and encodes
+// special keys/modes with libghostty's key encoder.
 module exousia::terminal;
 import std::io;
+import libc;
 import exousia::libghostty;
 import exousia::pty;
-import exousia::raylib;
-
-struct Metrics
-{
-	int cell_width;
-	int cell_height;
-	int padding;
-	float font_size;
-	float text_y_offset;
-}
-
-fn Metrics measure_metrics(raylib::Font font, float font_size, int padding)
-{
-	raylib::Vector2 one  = raylib::measure_text_ex(font, "M", font_size, 0);
-	raylib::Vector2 tall = raylib::measure_text_ex(font, "Mg", font_size, 0);
-	int cell_width       = (int)(one.x + 0.5f);
-	int text_height      = (int)(tall.y + 0.5f);
-	if (cell_width < 1) cell_width = 1;
-	if (text_height < 1) text_height = 1;
-	int cell_height = text_height + 4;
-	return {
-		.cell_width = cell_width,
-		.cell_height = cell_height,
-		.padding = padding,
-		.font_size = font_size,
-		.text_y_offset = (float)(cell_height - text_height) / 2.0f,
-	};
-}
+import exousia::sdl3;
+import exousia::gpu;
 
 struct View
 {
@@ -41,6 +17,7 @@ struct View
 	libghostty::RowCells cells;
 	libghostty::KeyEncoder encoder;
 	libghostty::KeyEvent event;
+	gpu::CellInstance* scratch;
 }
 
 // The VT library calls this synchronously from inside a VT write. It only
@@ -54,7 +31,7 @@ fn void write_pty_callback(libghostty::Terminal terminal, void* userdata, char* 
 fn bool View.init(&self, ushort cols, ushort rows, pty::Pty* pty)
 {
 	*self = {};
-	View tmp             = {};
+	View tmp = {};
 	libghostty::Result r = libghostty::terminal_new(null, &tmp.terminal, cols, rows);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::terminal_set(tmp.terminal, libghostty::TerminalOption.USERDATA, (void*)pty);
 	libghostty::WritePtyFn callback = &write_pty_callback;
@@ -70,12 +47,20 @@ fn bool View.init(&self, ushort cols, ushort rows, pty::Pty* pty)
 		tmp.deinit();
 		return false;
 	}
+	tmp.scratch = (gpu::CellInstance*)libc::malloc((usz)gpu::MAX_CELLS * gpu::CellInstance::size);
+	if (!tmp.scratch)
+	{
+		io::eprintfn("exousia: failed to allocate cell instance buffer");
+		tmp.deinit();
+		return false;
+	}
 	*self = tmp;
 	return true;
 }
 
 fn void View.deinit(&self)
 {
+	if (self.scratch) libc::free(self.scratch);
 	if (self.event) libghostty::key_event_free(self.event);
 	if (self.encoder) libghostty::key_encoder_free(self.encoder);
 	if (self.cells) libghostty::row_cells_free(self.cells);
@@ -85,21 +70,33 @@ fn void View.deinit(&self)
 	*self = {};
 }
 
-fn raylib::Color to_raylib_color(libghostty::ColorRgb c, char alpha) @inline
+fn float[4] rgb_to_vec4(libghostty::ColorRgb c, float alpha) @inline
 {
-	return { .r = c.r, .g = c.g, .b = c.b, .a = alpha };
+	return { (float)c.r / 255.0f, (float)c.g / 255.0f, (float)c.b / 255.0f, alpha };
 }
 
-// Draw one complete 80x24 frame from libghostty's render state. Colors are
-// resolved by the library (palette, truecolor, reverse video); cursor position
-// and visibility come from the same snapshot.
-fn bool View.draw(&self, raylib::Font font, Metrics m)
+struct DrawResult
+{
+	bool ok;
+	bool rendered;
+}
+
+// Extract one complete frame from libghostty's render state and submit it to
+// the SDL3 GPU pipeline (grid pass + post-processing shader pass).
+fn DrawResult View.draw(&self, gpu::Renderer* renderer, bool force_present)
 {
 	libghostty::Result r = libghostty::render_state_update(self.state, self.terminal);
 	if (r != libghostty::Result.SUCCESS)
 	{
 		io::eprintfn("exousia: render_state_update failed (%d)", (int)r);
-		return false;
+		return { .ok = false, .rendered = false };
+	}
+
+	libghostty::Dirty dirty = libghostty::Dirty.FULL;
+	libghostty::render_state_get(self.state, libghostty::RenderData.DIRTY, &dirty);
+	if (!force_present && dirty == libghostty::Dirty.FALSE && !renderer.animated_post)
+	{
+		return { .ok = true, .rendered = false };
 	}
 
 	libghostty::RenderColors colors = { .size = libghostty::RenderColors::size };
@@ -107,104 +104,158 @@ fn bool View.draw(&self, raylib::Font font, Metrics m)
 	if (r != libghostty::Result.SUCCESS)
 	{
 		io::eprintfn("exousia: render_state_get(COLORS) failed (%d)", (int)r);
-		return false;
+		return { .ok = false, .rendered = false };
 	}
 
-	raylib::begin_drawing();
-	raylib::clear_background(to_raylib_color(colors.background, 255));
+	libghostty::RenderCursor cursor = { .size = libghostty::RenderCursor::size };
+	bool has_cursor = libghostty::render_state_get(self.state, libghostty::RenderData.CURSOR, &cursor) == libghostty::Result.SUCCESS
+		&& cursor.visible && cursor.viewport_has_value;
 
 	r = libghostty::render_state_get(self.state, libghostty::RenderData.ROW_ITERATOR, &self.rows);
 	if (r != libghostty::Result.SUCCESS)
 	{
 		io::eprintfn("exousia: render_state_get(ROW_ITERATOR) failed (%d)", (int)r);
-		raylib::end_drawing();
-		return false;
+		return { .ok = false, .rendered = false };
 	}
 
-	int y = m.padding;
+	gpu::Metrics m = renderer.metrics;
+	float cw = (float)m.cell_width;
+	float ch = (float)m.cell_height;
+	float pad = (float)m.padding;
+
+	libghostty::ColorRgb cur_rgb = colors.cursor_has_value ? colors.cursor : colors.foreground;
+	float[4] cursor_color = rgb_to_vec4(cur_rgb, 1.0f);
+	float[4] cursor_rect = { 0.0f, 0.0f, 0.0f, 0.0f };
+	if (has_cursor)
+	{
+		cursor_rect = {
+			pad + (float)cursor.viewport_x * cw,
+			pad + (float)cursor.viewport_y * ch,
+			cw,
+			ch,
+		};
+	}
+
+	uint count = 0;
+	int row_idx = 0;
 	while (libghostty::row_iterator_next(self.rows))
 	{
 		if (libghostty::row_get(self.rows, libghostty::RowData.CELLS, &self.cells) == libghostty::Result.SUCCESS)
 		{
-			int x = m.padding;
+			float py = pad + (float)row_idx * ch;
+			int col_idx = 0;
 			while (libghostty::row_cells_next(self.cells))
 			{
+				if (count >= gpu::MAX_CELLS) break;
+
 				libghostty::Style style = {};
 				libghostty::row_cells_get(self.cells, libghostty::CellData.STYLE, &style);
 
 				libghostty::ColorRgb fg = colors.foreground;
 				libghostty::row_cells_get(self.cells, libghostty::CellData.FG_COLOR, &fg);
 				libghostty::ColorRgb bg = colors.background;
-				bool has_bg             = libghostty::row_cells_get(self.cells, libghostty::CellData.BG_COLOR, &bg) == libghostty::Result.SUCCESS;
+				libghostty::row_cells_get(self.cells, libghostty::CellData.BG_COLOR, &bg);
 				if ((style.flags & libghostty::STYLE_FLAG_INVERSE) != 0)
 				{
 					libghostty::ColorRgb tmp = fg;
 					fg = bg;
 					bg = tmp;
-					has_bg = true;
 				}
-				if (has_bg) raylib::draw_rectangle(x, y, m.cell_width, m.cell_height, to_raylib_color(bg, 255));
 
-				char[64] utf8;
-				libghostty::Buffer text = { .ptr = &utf8[0], .cap = utf8.len, .len = 0 };
-				libghostty::Result tr   = libghostty::row_cells_get(self.cells, libghostty::CellData.GRAPHEMES_UTF8, &text);
-				if (tr == libghostty::Result.SUCCESS && text.len > 0 && text.len < utf8.len)
+				float[4] uv = { 0.0f, 0.0f, 0.0f, 0.0f };
+				float[4] grect = { 0.0f, 0.0f, 0.0f, 0.0f };
+				if ((style.flags & libghostty::STYLE_FLAG_INVISIBLE) == 0)
 				{
-					utf8[text.len] = 0;
-					if ((style.flags & libghostty::STYLE_FLAG_INVISIBLE) == 0)
+					char[64] utf8;
+					libghostty::Buffer text = { .ptr = &utf8[0], .cap = utf8.len, .len = 0 };
+					libghostty::Result tr = libghostty::row_cells_get(self.cells, libghostty::CellData.GRAPHEMES_UTF8, &text);
+					if (tr == libghostty::Result.SUCCESS && text.len > 0 && text.len < utf8.len)
 					{
-						raylib::Vector2 pos = { .x = (float)x, .y = (float)y + m.text_y_offset };
-						raylib::Color tint  = to_raylib_color(fg, 255);
-						raylib::draw_text_ex(font, (ZString)&utf8[0], pos, m.font_size, 0, tint);
-						if ((style.flags & libghostty::STYLE_FLAG_BOLD) != 0)
+						// Skip rasterizing plain ASCII spaces.
+						if (!(text.len == 1 && utf8[0] == ' '))
 						{
-							pos.x += 1.0f;
-							raylib::draw_text_ex(font, (ZString)&utf8[0], pos, m.font_size, 0, tint);
+							utf8[text.len] = 0;
+							char variant = 0;
+							if ((style.flags & libghostty::STYLE_FLAG_BOLD) != 0) variant |= 1;
+							if ((style.flags & libghostty::STYLE_FLAG_ITALIC) != 0) variant |= 2;
+							gpu::GlyphEntry g = renderer.get_glyph(&utf8[0], text.len, variant);
+							if (g.has_pixels)
+							{
+								uv = { g.u0, g.v0, g.u1, g.v1 };
+								float gy = (ch - (float)g.h) * 0.5f;
+								grect = { 0.0f, gy, (float)g.w, (float)g.h };
+							}
 						}
 					}
 				}
-				x += m.cell_width;
+
+				float style_bits = 0.0f;
+				if ((style.flags & libghostty::STYLE_FLAG_STRIKETHROUGH) != 0) style_bits += 2.0f;
+				if ((style.flags & libghostty::STYLE_FLAG_BOLD) != 0) style_bits += 4.0f;
+				if ((style.flags & libghostty::STYLE_FLAG_FAINT) != 0) style_bits += 8.0f;
+
+				float cursor_kind = 0.0f;
+				float cursor_alpha = 0.0f;
+				if (has_cursor && col_idx == (int)cursor.viewport_x && row_idx == (int)cursor.viewport_y)
+				{
+					switch (cursor.visual_style)
+					{
+						case libghostty::CursorStyle.BAR:
+							cursor_kind = 2.0f;
+							cursor_alpha = 1.0f;
+						case libghostty::CursorStyle.UNDERLINE:
+							cursor_kind = 3.0f;
+							cursor_alpha = 1.0f;
+						case libghostty::CursorStyle.BLOCK_HOLLOW:
+							cursor_kind = 4.0f;
+							cursor_alpha = 1.0f;
+						default:
+							cursor_kind = 1.0f;
+							cursor_alpha = 0.65f;
+					}
+				}
+
+				self.scratch[count] = {
+					.rect = { pad + (float)col_idx * cw, py, cw, ch },
+					.uv = uv,
+					.fg_color = rgb_to_vec4(fg, 1.0f),
+					.bg_color = rgb_to_vec4(bg, 1.0f),
+					.glyph_rect = grect,
+					.flags = { style_bits, cursor_kind, cursor_alpha, 0.0f },
+				};
+				count++;
+				col_idx++;
 			}
 		}
-		y += m.cell_height;
+		row_idx++;
 	}
 
-	libghostty::RenderCursor cursor = { .size = libghostty::RenderCursor::size };
-	if (libghostty::render_state_get(
-		self.state,
-		libghostty::RenderData.CURSOR,
-		&cursor
-	) == libghostty::Result.SUCCESS && cursor.visible && cursor.viewport_has_value)
+	sdl3::FColor clear_bg = {
+		.r = (float)colors.background.r / 255.0f,
+		.g = (float)colors.background.g / 255.0f,
+		.b = (float)colors.background.b / 255.0f,
+		.a = 1.0f,
+	};
+
+	if (!renderer.present_frame(self.scratch, count, clear_bg, cursor_color, cursor_rect))
 	{
-		libghostty::ColorRgb c = colors.cursor_has_value ? colors.cursor : colors.foreground;
-		int cx                 = m.padding + (int)cursor.viewport_x * m.cell_width;
-		int cy                 = m.padding + (int)cursor.viewport_y * m.cell_height;
-		switch (cursor.visual_style)
-		{
-			case libghostty::CursorStyle.BAR:
-				raylib::draw_rectangle(cx, cy, 2, m.cell_height, to_raylib_color(c, 255));
-			case libghostty::CursorStyle.UNDERLINE:
-				raylib::draw_rectangle(cx, cy + m.cell_height - 2, m.cell_width, 2, to_raylib_color(c, 255));
-			default:
-				raylib::draw_rectangle(cx, cy, m.cell_width, m.cell_height, to_raylib_color(c, 160));
-		}
+		return { .ok = false, .rendered = false };
 	}
 
-	raylib::end_drawing();
 	r = libghostty::render_state_clean(self.state);
 	if (r != libghostty::Result.SUCCESS)
 	{
 		io::eprintfn("exousia: render_state_clean failed (%d)", (int)r);
-		return false;
+		return { .ok = false, .rendered = true };
 	}
-	return true;
+	return { .ok = true, .rendered = true };
 }
 
 // Encode a non-text key press through libghostty so application cursor mode,
 // backarrow mode, modifyOtherKeys and enabled Kitty flags are respected.
 fn void View.send_key(&self, pty::Pty* target, libghostty::Key key, libghostty::KeyAction action, ushort mods, uint unshifted)
 {
-	libghostty::Result r           = libghostty::key_encoder_set_from_terminal(self.encoder, self.terminal);
+	libghostty::Result r = libghostty::key_encoder_set_from_terminal(self.encoder, self.terminal);
 	libghostty::StringView no_text = { .ptr = null, .len = 0 };
 	if (r == libghostty::Result.SUCCESS) r = libghostty::key_event_set_key(self.event, key);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::key_event_set_action(self.event, action);

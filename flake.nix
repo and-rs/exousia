@@ -1,5 +1,5 @@
 {
-  description = "Exousia v0: C3 + libghostty-vt + Raylib terminal spike";
+  description = "Exousia: C3 + libghostty-vt + SDL3 GPU terminal";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
@@ -11,14 +11,23 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
       ghosttyVt = ghostty.packages.${system}.libghostty-vt;
-      runtimeLibPath = pkgs.lib.makeLibraryPath [ ghosttyVt pkgs.raylib ];
+      runtimeLibPath = pkgs.lib.makeLibraryPath [
+        ghosttyVt
+        pkgs.sdl3
+        pkgs.sdl3-ttf
+        pkgs.vulkan-loader
+      ];
     in {
       devShells.${system}.default = pkgs.mkShell {
         packages = [
           pkgs.c3c
           ghosttyVt
           ghosttyVt.dev
-          pkgs.raylib
+          pkgs.sdl3
+          pkgs.sdl3.dev
+          pkgs.sdl3-ttf
+          pkgs.shaderc
+          pkgs.vulkan-loader
           pkgs.pkg-config
           pkgs.stdenv.cc
         ];
@@ -29,7 +38,7 @@
         LIBRARY_PATH = runtimeLibPath;
 
         shellHook = ''
-          echo "exousia: $(c3c --version | head -1); libghostty-vt ${ghosttyVt.version}; raylib ${pkgs.raylib.version}"
+          echo "exousia: $(c3c --version | head -1); libghostty-vt ${ghosttyVt.version}; sdl3 ${pkgs.sdl3.version}; sdl3_ttf ${pkgs.sdl3-ttf.version}"
         '';
       };
     };

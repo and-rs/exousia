@@ -13,7 +13,7 @@
     "exousia": {
       "type": "executable",
       // Resolved through LIBRARY_PATH/LD_LIBRARY_PATH set by flake.nix.
-      "linked-libraries": [ "ghostty-vt", "raylib", "util" ],
+      "linked-libraries": [ "ghostty-vt", "SDL3", "SDL3_ttf", "util" ],
       "linker": "cc"
     }
   }
