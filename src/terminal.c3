@@ -33,9 +33,17 @@ fn bool View.init(&self, ushort cols, ushort rows, pty::Pty* pty)
 	*self = {};
 	View tmp = {};
 	libghostty::Result r = libghostty::terminal_new(null, &tmp.terminal, cols, rows);
-	if (r == libghostty::Result.SUCCESS) r = libghostty::terminal_set(tmp.terminal, libghostty::TerminalOption.USERDATA, (void*)pty);
+	if (r == libghostty::Result.SUCCESS) r = libghostty::terminal_set(
+		tmp.terminal,
+		libghostty::TerminalOption.USERDATA,
+		(void*)pty
+	);
 	libghostty::WritePtyFn callback = &write_pty_callback;
-	if (r == libghostty::Result.SUCCESS) r = libghostty::terminal_set(tmp.terminal, libghostty::TerminalOption.WRITE_PTY, (void*)callback);
+	if (r == libghostty::Result.SUCCESS) r = libghostty::terminal_set(
+		tmp.terminal,
+		libghostty::TerminalOption.WRITE_PTY,
+		(void*)callback
+	);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::render_state_new(null, &tmp.state);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::row_iterator_new(null, &tmp.rows);
 	if (r == libghostty::Result.SUCCESS) r = libghostty::row_cells_new(null, &tmp.cells);
@@ -108,8 +116,11 @@ fn DrawResult View.draw(&self, gpu::Renderer* renderer, bool force_present)
 	}
 
 	libghostty::RenderCursor cursor = { .size = libghostty::RenderCursor::size };
-	bool has_cursor = libghostty::render_state_get(self.state, libghostty::RenderData.CURSOR, &cursor) == libghostty::Result.SUCCESS
-		&& cursor.visible && cursor.viewport_has_value;
+	bool has_cursor = libghostty::render_state_get(
+		self.state,
+		libghostty::RenderData.CURSOR,
+		&cursor
+	) == libghostty::Result.SUCCESS && cursor.visible && cursor.viewport_has_value;
 
 	r = libghostty::render_state_get(self.state, libghostty::RenderData.ROW_ITERATOR, &self.rows);
 	if (r != libghostty::Result.SUCCESS)
@@ -168,7 +179,11 @@ fn DrawResult View.draw(&self, gpu::Renderer* renderer, bool force_present)
 				{
 					char[64] utf8;
 					libghostty::Buffer text = { .ptr = &utf8[0], .cap = utf8.len, .len = 0 };
-					libghostty::Result tr = libghostty::row_cells_get(self.cells, libghostty::CellData.GRAPHEMES_UTF8, &text);
+					libghostty::Result tr = libghostty::row_cells_get(
+						self.cells,
+						libghostty::CellData.GRAPHEMES_UTF8,
+						&text
+					);
 					if (tr == libghostty::Result.SUCCESS && text.len > 0 && text.len < utf8.len)
 					{
 						// Skip rasterizing plain ASCII spaces.
@@ -253,7 +268,14 @@ fn DrawResult View.draw(&self, gpu::Renderer* renderer, bool force_present)
 
 // Encode a non-text key press through libghostty so application cursor mode,
 // backarrow mode, modifyOtherKeys and enabled Kitty flags are respected.
-fn void View.send_key(&self, pty::Pty* target, libghostty::Key key, libghostty::KeyAction action, ushort mods, uint unshifted)
+fn void View.send_key(
+	&self,
+	pty::Pty* target,
+	libghostty::Key key,
+	libghostty::KeyAction action,
+	ushort mods,
+	uint unshifted
+)
 {
 	libghostty::Result r = libghostty::key_encoder_set_from_terminal(self.encoder, self.terminal);
 	libghostty::StringView no_text = { .ptr = null, .len = 0 };

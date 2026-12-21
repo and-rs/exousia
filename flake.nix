@@ -12,6 +12,18 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
       ghosttyVt = ghostty.packages.${system}.libghostty-vt;
+      c3ls = pkgs.stdenvNoCC.mkDerivation {
+        pname = "c3ls";
+        version = "1.4.17";
+        src = pkgs.fetchurl {
+          url = "https://github.com/c3lang/c3ls/releases/download/v1.4.17/c3ls-linux-x86_64.tar.gz";
+          hash = "sha256-WZid6A3flKx+nNv28/ioKY1Qmcvysu1/La2sWHaBbYM=";
+        };
+        sourceRoot = ".";
+        installPhase = ''
+          install -Dm755 c3ls "$out/bin/c3ls"
+        '';
+      };
       runtimeLibPath = pkgs.lib.makeLibraryPath [
         ghosttyVt
         pkgs.sdl3
@@ -20,6 +32,7 @@
       ];
       formatPackages = [
         pkgs.treefmt
+        c3ls
         pkgs.nixfmt
         pkgs.clang-tools
         pkgs.shfmt
@@ -57,7 +70,7 @@
         LIBRARY_PATH = runtimeLibPath;
 
         shellHook = ''
-          echo "exousia: $(c3c --version | head -1); libghostty-vt ${ghosttyVt.version}; sdl3 ${pkgs.sdl3.version}; sdl3_ttf ${pkgs.sdl3-ttf.version}"
+          echo "exousia: $(c3c --version | head -1); libghostty-vt ${ghosttyVt.version}; sdl3 ${pkgs.sdl3.version}; sdl3_ttf ${pkgs.sdl3-ttf.version}; c3ls ${c3ls.version}"
         '';
       };
     };

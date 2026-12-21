@@ -62,20 +62,29 @@ fn int run_generate(String out_path)
 		int mm = (i / 60) % 60;
 		int ms = i % 1000;
 
-		String line = (String)io::bprintf(&line_buf,
+		String line = (String)io::bprintf(
+			&line_buf,
 			"\x1b[2m2026-11-09T12:%02d:%02d.%03dZ\x1b[0m\t"
-			"%s\t"
-			"\x1b[38;5;%dm[worker-%02d]\x1b[0m\t"
-			"\x1b[35mid=\x1b[1;37m%06d\x1b[0m\t"
-			"\x1b[36mpath=\x1b[0m\x1b]8;;file:///var/log/exousia/shard-%d/req-%d.log\x1b\\"
-			"\x1b[38;2;120;190;255m/var/log/exousia/shard-%d/req-%d.log\x1b[0m\x1b]8;;\x1b\\\t"
-			"%s: %s\n",
-			hh, mm, ms,
+				"%s\t"
+				"\x1b[38;5;%dm[worker-%02d]\x1b[0m\t"
+				"\x1b[35mid=\x1b[1;37m%06d\x1b[0m\t"
+				"\x1b[36mpath=\x1b[0m\x1b]8;;file:///var/log/exousia/shard-%d/req-%d.log\x1b\\"
+				"\x1b[38;2;120;190;255m/var/log/exousia/shard-%d/req-%d.log\x1b[0m\x1b]8;;\x1b\\\t"
+				"%s: %s\n",
+			hh,
+			mm,
+			ms,
 			lvl_tags[li],
-			worker_color, shard,
+			worker_color,
+			shard,
 			i,
-			shard, req, shard, req,
-			lvl_msgs[li], samples[li])!!;
+			shard,
+			req,
+			shard,
+			req,
+			lvl_msgs[li],
+			samples[li]
+		)!!;
 
 		if (total + line.len > TARGET_BYTES)
 		{
@@ -200,9 +209,7 @@ fn int run_throughput()
 		var_sum += d * d;
 	}
 	double stdev_s = (runs > 1) ? math::sqrt(var_sum / (double)(runs - 1)) : 0.0;
-	double median_s = (runs % 2 == 1)
-		? sorted[runs / 2]
-		: 0.5 * (sorted[runs / 2 - 1] + sorted[runs / 2]);
+	double median_s = (runs % 2 == 1) ? sorted[runs / 2] : 0.5 * (sorted[runs / 2 - 1] + sorted[runs / 2]);
 	double min_s = sorted[0];
 	double max_s = sorted[runs - 1];
 	double mb_per_s = ((double)size_bytes / 1_000_000.0) / mean_s;
@@ -210,14 +217,25 @@ fn int run_throughput()
 	DString json;
 	json.init(mem, 1024);
 	defer json.free();
-	json.appendf("{\n\t\"bytes\": %d,\n\t\"warmup\": %d,\n\t\"runs\": %d,\n\t\"times_s\": [\n",
-		(int)size_bytes, warmup, runs);
+	json.appendf(
+		"{\n\t\"bytes\": %d,\n\t\"warmup\": %d,\n\t\"runs\": %d,\n\t\"times_s\": [\n",
+		(int)size_bytes,
+		warmup,
+		runs
+	);
 	for (int i = 0; i < runs; i++)
 	{
 		json.appendf("\t\t%.9f%s\n", times[i], (i + 1 < runs) ? "," : "");
 	}
-	json.appendf("\t],\n\t\"mean_ms\": %.3f,\n\t\"stdev_ms\": %.3f,\n\t\"median_ms\": %.3f,\n\t\"min_ms\": %.3f,\n\t\"max_ms\": %.3f,\n\t\"mb_per_s\": %.3f\n}\n",
-		mean_s * 1000.0, stdev_s * 1000.0, median_s * 1000.0, min_s * 1000.0, max_s * 1000.0, mb_per_s);
+	json.appendf(
+		"\t],\n\t\"mean_ms\": %.3f,\n\t\"stdev_ms\": %.3f,\n\t\"median_ms\": %.3f,\n\t\"min_ms\": %.3f,\n\t\"max_ms\": %.3f,\n\t\"mb_per_s\": %.3f\n}\n",
+		mean_s * 1000.0,
+		stdev_s * 1000.0,
+		median_s * 1000.0,
+		min_s * 1000.0,
+		max_s * 1000.0,
+		mb_per_s
+	);
 
 	if (catch err = file::save(out_path, json.str_view()))
 	{

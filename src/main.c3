@@ -38,21 +38,21 @@ fn libghostty::Key scancode_to_vt_key(int scancode)
 	}
 	switch (scancode)
 	{
-		case sdl3::SCANCODE_RETURN: return libghostty::Key.ENTER;
-		case sdl3::SCANCODE_KP_ENTER: return libghostty::Key.ENTER;
-		case sdl3::SCANCODE_TAB: return libghostty::Key.TAB;
+		case sdl3::SCANCODE_RETURN:    return libghostty::Key.ENTER;
+		case sdl3::SCANCODE_KP_ENTER:  return libghostty::Key.ENTER;
+		case sdl3::SCANCODE_TAB:       return libghostty::Key.TAB;
 		case sdl3::SCANCODE_BACKSPACE: return libghostty::Key.BACKSPACE;
-		case sdl3::SCANCODE_ESCAPE: return libghostty::Key.ESCAPE;
-		case sdl3::SCANCODE_DELETE: return libghostty::Key.DELETE;
-		case sdl3::SCANCODE_HOME: return libghostty::Key.HOME;
-		case sdl3::SCANCODE_END: return libghostty::Key.END;
-		case sdl3::SCANCODE_PAGEUP: return libghostty::Key.PAGE_UP;
-		case sdl3::SCANCODE_PAGEDOWN: return libghostty::Key.PAGE_DOWN;
-		case sdl3::SCANCODE_UP: return libghostty::Key.ARROW_UP;
-		case sdl3::SCANCODE_DOWN: return libghostty::Key.ARROW_DOWN;
-		case sdl3::SCANCODE_LEFT: return libghostty::Key.ARROW_LEFT;
-		case sdl3::SCANCODE_RIGHT: return libghostty::Key.ARROW_RIGHT;
-		default: return libghostty::Key.UNIDENTIFIED;
+		case sdl3::SCANCODE_ESCAPE:    return libghostty::Key.ESCAPE;
+		case sdl3::SCANCODE_DELETE:    return libghostty::Key.DELETE;
+		case sdl3::SCANCODE_HOME:      return libghostty::Key.HOME;
+		case sdl3::SCANCODE_END:       return libghostty::Key.END;
+		case sdl3::SCANCODE_PAGEUP:    return libghostty::Key.PAGE_UP;
+		case sdl3::SCANCODE_PAGEDOWN:  return libghostty::Key.PAGE_DOWN;
+		case sdl3::SCANCODE_UP:        return libghostty::Key.ARROW_UP;
+		case sdl3::SCANCODE_DOWN:      return libghostty::Key.ARROW_DOWN;
+		case sdl3::SCANCODE_LEFT:      return libghostty::Key.ARROW_LEFT;
+		case sdl3::SCANCODE_RIGHT:     return libghostty::Key.ARROW_RIGHT;
+		default:                       return libghostty::Key.UNIDENTIFIED;
 	}
 }
 
@@ -98,8 +98,8 @@ fn void handle_key_event(terminal::View* view, pty::Pty* p, sdl3::KeyboardEvent*
 
 	// Ctrl/Alt letter shortcuts go through libghostty's key encoder (and
 	// text input suppresses them when Ctrl/Alt/Super is held).
-	if ((mods & (libghostty::MODS_CTRL | libghostty::MODS_ALT)) != 0
-		&& ev.scancode >= sdl3::SCANCODE_A && ev.scancode <= sdl3::SCANCODE_Z)
+	if ((mods & (libghostty::MODS_CTRL | libghostty::MODS_ALT)) != 0 && ev.scancode >= sdl3::SCANCODE_A
+		&& ev.scancode <= sdl3::SCANCODE_Z)
 	{
 		libghostty::Key key = scancode_to_vt_key(ev.scancode);
 		uint unshifted = (uint)('a' + (ev.scancode - sdl3::SCANCODE_A));
@@ -155,8 +155,14 @@ fn void print_frame_stats(List{double}* frame_ms)
 	double median = (*frame_ms)[n / 2];
 	double p95 = (*frame_ms)[(n * 95) / 100];
 	double max_v = (*frame_ms)[n - 1];
-	io::eprintfn("exousia-stats: frames=%d mean_ms=%.3f median_ms=%.3f p95_ms=%.3f max_ms=%.3f",
-		(int)n, mean, median, p95, max_v);
+	io::eprintfn(
+		"exousia-stats: frames=%d mean_ms=%.3f median_ms=%.3f p95_ms=%.3f max_ms=%.3f",
+		(int)n,
+		mean,
+		median,
+		p95,
+		max_v
+	);
 }
 
 fn int main(String[] args)
@@ -246,8 +252,17 @@ fn int main(String[] args)
 	defer view.deinit();
 
 	gpu::Renderer renderer = {};
-	if (!renderer.init(FONT_PATH, FONT_SIZE, PADDING, cols, rows, post_shader, animated_post,
-		present_mode, has_present_override))
+	if (!renderer.init(
+		FONT_PATH,
+		FONT_SIZE,
+		PADDING,
+		cols,
+		rows,
+		post_shader,
+		animated_post,
+		present_mode,
+		has_present_override
+	))
 	{
 		return 1;
 	}

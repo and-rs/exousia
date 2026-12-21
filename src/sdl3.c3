@@ -519,46 +519,136 @@ extern fn void destroy_gpu_device(GpuDevice device) @cname("SDL_DestroyGPUDevice
 extern fn ZString get_gpu_device_driver(GpuDevice device) @cname("SDL_GetGPUDeviceDriver");
 extern fn bool claim_window_for_gpu_device(GpuDevice device, Window window) @cname("SDL_ClaimWindowForGPUDevice");
 extern fn void release_window_from_gpu_device(GpuDevice device, Window window) @cname("SDL_ReleaseWindowFromGPUDevice");
-extern fn bool window_supports_gpu_present_mode(GpuDevice device, Window window, GpuPresentMode mode) @cname("SDL_WindowSupportsGPUPresentMode");
-extern fn bool set_gpu_swapchain_parameters(GpuDevice device, Window window, GpuSwapchainComposition composition, GpuPresentMode mode) @cname("SDL_SetGPUSwapchainParameters");
-extern fn bool set_gpu_allowed_frames_in_flight(GpuDevice device, uint allowed_frames_in_flight) @cname("SDL_SetGPUAllowedFramesInFlight");
-extern fn GpuTextureFormat get_gpu_swapchain_texture_format(GpuDevice device, Window window) @cname("SDL_GetGPUSwapchainTextureFormat");
+extern fn bool window_supports_gpu_present_mode(
+	GpuDevice device,
+	Window window,
+	GpuPresentMode mode
+) @cname("SDL_WindowSupportsGPUPresentMode");
+extern fn bool set_gpu_swapchain_parameters(
+	GpuDevice device,
+	Window window,
+	GpuSwapchainComposition composition,
+	GpuPresentMode mode
+) @cname("SDL_SetGPUSwapchainParameters");
+extern fn bool set_gpu_allowed_frames_in_flight(
+	GpuDevice device,
+	uint allowed_frames_in_flight
+) @cname("SDL_SetGPUAllowedFramesInFlight");
+extern fn GpuTextureFormat get_gpu_swapchain_texture_format(
+	GpuDevice device,
+	Window window
+) @cname("SDL_GetGPUSwapchainTextureFormat");
 
 extern fn GpuShader create_gpu_shader(GpuDevice device, GpuShaderCreateInfo* createinfo) @cname("SDL_CreateGPUShader");
 extern fn void release_gpu_shader(GpuDevice device, GpuShader shader) @cname("SDL_ReleaseGPUShader");
-extern fn GpuGraphicsPipeline create_gpu_graphics_pipeline(GpuDevice device, GpuGraphicsPipelineCreateInfo* createinfo) @cname("SDL_CreateGPUGraphicsPipeline");
-extern fn void release_gpu_graphics_pipeline(GpuDevice device, GpuGraphicsPipeline pipeline) @cname("SDL_ReleaseGPUGraphicsPipeline");
-extern fn GpuTexture create_gpu_texture(GpuDevice device, GpuTextureCreateInfo* createinfo) @cname("SDL_CreateGPUTexture");
+extern fn GpuGraphicsPipeline create_gpu_graphics_pipeline(
+	GpuDevice device,
+	GpuGraphicsPipelineCreateInfo* createinfo
+) @cname("SDL_CreateGPUGraphicsPipeline");
+extern fn void release_gpu_graphics_pipeline(
+	GpuDevice device,
+	GpuGraphicsPipeline pipeline
+) @cname("SDL_ReleaseGPUGraphicsPipeline");
+extern fn GpuTexture create_gpu_texture(
+	GpuDevice device,
+	GpuTextureCreateInfo* createinfo
+) @cname("SDL_CreateGPUTexture");
 extern fn void release_gpu_texture(GpuDevice device, GpuTexture texture) @cname("SDL_ReleaseGPUTexture");
-extern fn GpuSampler create_gpu_sampler(GpuDevice device, GpuSamplerCreateInfo* createinfo) @cname("SDL_CreateGPUSampler");
+extern fn GpuSampler create_gpu_sampler(
+	GpuDevice device,
+	GpuSamplerCreateInfo* createinfo
+) @cname("SDL_CreateGPUSampler");
 extern fn void release_gpu_sampler(GpuDevice device, GpuSampler sampler) @cname("SDL_ReleaseGPUSampler");
 extern fn GpuBuffer create_gpu_buffer(GpuDevice device, GpuBufferCreateInfo* createinfo) @cname("SDL_CreateGPUBuffer");
 extern fn void release_gpu_buffer(GpuDevice device, GpuBuffer buffer) @cname("SDL_ReleaseGPUBuffer");
-extern fn GpuTransferBuffer create_gpu_transfer_buffer(GpuDevice device, GpuTransferBufferCreateInfo* createinfo) @cname("SDL_CreateGPUTransferBuffer");
-extern fn void release_gpu_transfer_buffer(GpuDevice device, GpuTransferBuffer transfer_buffer) @cname("SDL_ReleaseGPUTransferBuffer");
+extern fn GpuTransferBuffer create_gpu_transfer_buffer(
+	GpuDevice device,
+	GpuTransferBufferCreateInfo* createinfo
+) @cname("SDL_CreateGPUTransferBuffer");
+extern fn void release_gpu_transfer_buffer(
+	GpuDevice device,
+	GpuTransferBuffer transfer_buffer
+) @cname("SDL_ReleaseGPUTransferBuffer");
 
-extern fn void* map_gpu_transfer_buffer(GpuDevice device, GpuTransferBuffer transfer_buffer, bool cycle) @cname("SDL_MapGPUTransferBuffer");
-extern fn void unmap_gpu_transfer_buffer(GpuDevice device, GpuTransferBuffer transfer_buffer) @cname("SDL_UnmapGPUTransferBuffer");
+extern fn void* map_gpu_transfer_buffer(
+	GpuDevice device,
+	GpuTransferBuffer transfer_buffer,
+	bool cycle
+) @cname("SDL_MapGPUTransferBuffer");
+extern fn void unmap_gpu_transfer_buffer(
+	GpuDevice device,
+	GpuTransferBuffer transfer_buffer
+) @cname("SDL_UnmapGPUTransferBuffer");
 
 extern fn GpuCommandBuffer acquire_gpu_command_buffer(GpuDevice device) @cname("SDL_AcquireGPUCommandBuffer");
 extern fn bool submit_gpu_command_buffer(GpuCommandBuffer cmd) @cname("SDL_SubmitGPUCommandBuffer");
 extern fn bool cancel_gpu_command_buffer(GpuCommandBuffer cmd) @cname("SDL_CancelGPUCommandBuffer");
 extern fn bool wait_for_gpu_idle(GpuDevice device) @cname("SDL_WaitForGPUIdle");
-extern fn bool wait_and_acquire_gpu_swapchain_texture(GpuCommandBuffer cmd, Window window, GpuTexture* swapchain_texture, uint* width, uint* height) @cname("SDL_WaitAndAcquireGPUSwapchainTexture");
+extern fn bool wait_and_acquire_gpu_swapchain_texture(
+	GpuCommandBuffer cmd,
+	Window window,
+	GpuTexture* swapchain_texture,
+	uint* width,
+	uint* height
+) @cname("SDL_WaitAndAcquireGPUSwapchainTexture");
 
 extern fn GpuCopyPass begin_gpu_copy_pass(GpuCommandBuffer cmd) @cname("SDL_BeginGPUCopyPass");
-extern fn void upload_to_gpu_buffer(GpuCopyPass copy_pass, GpuTransferBufferLocation* source, GpuBufferRegion* destination, bool cycle) @cname("SDL_UploadToGPUBuffer");
-extern fn void upload_to_gpu_texture(GpuCopyPass copy_pass, GpuTextureTransferInfo* source, GpuTextureRegion* destination, bool cycle) @cname("SDL_UploadToGPUTexture");
+extern fn void upload_to_gpu_buffer(
+	GpuCopyPass copy_pass,
+	GpuTransferBufferLocation* source,
+	GpuBufferRegion* destination,
+	bool cycle
+) @cname("SDL_UploadToGPUBuffer");
+extern fn void upload_to_gpu_texture(
+	GpuCopyPass copy_pass,
+	GpuTextureTransferInfo* source,
+	GpuTextureRegion* destination,
+	bool cycle
+) @cname("SDL_UploadToGPUTexture");
 extern fn void end_gpu_copy_pass(GpuCopyPass copy_pass) @cname("SDL_EndGPUCopyPass");
 
-extern fn GpuRenderPass begin_gpu_render_pass(GpuCommandBuffer cmd, GpuColorTargetInfo* color_target_infos, uint num_color_targets, void* depth_stencil_target_info) @cname("SDL_BeginGPURenderPass");
-extern fn void bind_gpu_graphics_pipeline(GpuRenderPass pass, GpuGraphicsPipeline pipeline) @cname("SDL_BindGPUGraphicsPipeline");
+extern fn GpuRenderPass begin_gpu_render_pass(
+	GpuCommandBuffer cmd,
+	GpuColorTargetInfo* color_target_infos,
+	uint num_color_targets,
+	void* depth_stencil_target_info
+) @cname("SDL_BeginGPURenderPass");
+extern fn void bind_gpu_graphics_pipeline(
+	GpuRenderPass pass,
+	GpuGraphicsPipeline pipeline
+) @cname("SDL_BindGPUGraphicsPipeline");
 extern fn void set_gpu_viewport(GpuRenderPass pass, GpuViewport* viewport) @cname("SDL_SetGPUViewport");
-extern fn void bind_gpu_vertex_storage_buffers(GpuRenderPass pass, uint first_slot, GpuBuffer* storage_buffers, uint num_bindings) @cname("SDL_BindGPUVertexStorageBuffers");
-extern fn void bind_gpu_fragment_samplers(GpuRenderPass pass, uint first_slot, GpuTextureSamplerBinding* bindings, uint num_bindings) @cname("SDL_BindGPUFragmentSamplers");
-extern fn void push_gpu_vertex_uniform_data(GpuCommandBuffer cmd, uint slot_index, void* data, uint length) @cname("SDL_PushGPUVertexUniformData");
-extern fn void push_gpu_fragment_uniform_data(GpuCommandBuffer cmd, uint slot_index, void* data, uint length) @cname("SDL_PushGPUFragmentUniformData");
-extern fn void draw_gpu_primitives(GpuRenderPass pass, uint num_vertices, uint num_instances, uint first_vertex, uint first_instance) @cname("SDL_DrawGPUPrimitives");
+extern fn void bind_gpu_vertex_storage_buffers(
+	GpuRenderPass pass,
+	uint first_slot,
+	GpuBuffer* storage_buffers,
+	uint num_bindings
+) @cname("SDL_BindGPUVertexStorageBuffers");
+extern fn void bind_gpu_fragment_samplers(
+	GpuRenderPass pass,
+	uint first_slot,
+	GpuTextureSamplerBinding* bindings,
+	uint num_bindings
+) @cname("SDL_BindGPUFragmentSamplers");
+extern fn void push_gpu_vertex_uniform_data(
+	GpuCommandBuffer cmd,
+	uint slot_index,
+	void* data,
+	uint length
+) @cname("SDL_PushGPUVertexUniformData");
+extern fn void push_gpu_fragment_uniform_data(
+	GpuCommandBuffer cmd,
+	uint slot_index,
+	void* data,
+	uint length
+) @cname("SDL_PushGPUFragmentUniformData");
+extern fn void draw_gpu_primitives(
+	GpuRenderPass pass,
+	uint num_vertices,
+	uint num_instances,
+	uint first_vertex,
+	uint first_instance
+) @cname("SDL_DrawGPUPrimitives");
 extern fn void end_gpu_render_pass(GpuRenderPass pass) @cname("SDL_EndGPURenderPass");
 
 // SDL3_ttf
@@ -572,4 +662,9 @@ extern fn int ttf_get_font_ascent(TtfFont font) @cname("TTF_GetFontAscent");
 extern fn int ttf_get_font_lineskip(TtfFont font) @cname("TTF_GetFontLineSkip");
 extern fn bool ttf_get_string_size(TtfFont font, ZString text, usz length, int* w, int* h) @cname("TTF_GetStringSize");
 extern fn Surface* ttf_render_glyph_blended(TtfFont font, uint ch, Color fg) @cname("TTF_RenderGlyph_Blended");
-extern fn Surface* ttf_render_text_blended(TtfFont font, ZString text, usz length, Color fg) @cname("TTF_RenderText_Blended");
+extern fn Surface* ttf_render_text_blended(
+	TtfFont font,
+	ZString text,
+	usz length,
+	Color fg
+) @cname("TTF_RenderText_Blended");

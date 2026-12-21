@@ -125,8 +125,11 @@ fn void Pty.flush(&self)
 	if (self.master < 0) return;
 	while (self.pending_offset < self.pending.size)
 	{
-		sz n = libc::write(self.master, &self.pending.entries[self.pending_offset],
-			(usz)(self.pending.size - self.pending_offset));
+		sz n = libc::write(
+			self.master,
+			&self.pending.entries[self.pending_offset],
+			(usz)(self.pending.size - self.pending_offset)
+		);
 		if (n > 0)
 		{
 			self.pending_offset += n;

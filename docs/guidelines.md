@@ -25,7 +25,7 @@ treefmt
 
 | Language | Formatter / Linter |
 |---|---|
-| C3 (`*.c3`) | `.editorconfig` + `scripts/check_c3_hygiene.sh` (use `c3ls` in editors) |
+| C3 (`*.c3`) | `c3ls --format` (`.c3fmt`) + `scripts/check_c3_hygiene.sh` |
 | GLSL (`shaders/*.vert`, `*.frag`) | `clang-format` (`.clang-format`) + `scripts/check_shaders.sh` |
 | Bash (`*.sh`) | `shfmt` + `shellcheck` |
 | Nix (`*.nix`) | `nixfmt` |

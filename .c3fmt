@@ -1,0 +1,7 @@
+# c3ls formatter configuration for Exousia.
+use_tabs: true
+tab_size: 4
+max_line_length: 120
+brace_style: ALLMAN
+newline_at_eof: true
+align_assignments: false

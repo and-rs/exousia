@@ -11,7 +11,16 @@ import libc;
 import exousia::libghostty;
 import exousia::sdl3;
 
-fn double run_vt_payload(ushort cols, ushort rows, char* data, usz len, int warmup, int runs, double* out_min, double* out_max)
+fn double run_vt_payload(
+	ushort cols,
+	ushort rows,
+	char* data,
+	usz len,
+	int warmup,
+	int runs,
+	double* out_min,
+	double* out_max
+)
 {
 	libghostty::Terminal term;
 	libghostty::RenderState state;
@@ -28,8 +37,8 @@ fn double run_vt_payload(ushort cols, ushort rows, char* data, usz len, int warm
 	}
 
 	double total_ms = 0.0;
-	double min_ms   = 1e9;
-	double max_ms   = 0.0;
+	double min_ms = 1e9;
+	double max_ms = 0.0;
 	for (int i = 0; i < runs; i++)
 	{
 		ulong t0 = sdl3::get_ticks_ns();
@@ -48,7 +57,7 @@ fn double run_vt_payload(ushort cols, ushort rows, char* data, usz len, int warm
 
 fn int main(String[] args)
 {
-	String log_path   = (args.len > 1) ? args[1] : "build/bench-log.txt";
+	String log_path = (args.len > 1) ? args[1] : "build/bench-log.txt";
 	char[]? log_bytes = file::load(mem, log_path);
 	if (catch err = log_bytes)
 	{
@@ -60,7 +69,7 @@ fn int main(String[] args)
 	double min_ms = 0;
 	double max_ms = 0;
 
-	double mean_80  = run_vt_payload(80, 24, log_bytes.ptr, log_bytes.len, 2, 10, &min_ms, &max_ms);
+	double mean_80 = run_vt_payload(80, 24, log_bytes.ptr, log_bytes.len, 2, 10, &min_ms, &max_ms);
 	double speed_80 = ((double)log_bytes.len / 1_000_000.0) / (mean_80 / 1000.0);
 	io::printfn(
 		"headless_log_80x24: bytes=%d mean_ms=%.2f min_ms=%.2f max_ms=%.2f speed=%.1f MB/s",
@@ -71,7 +80,7 @@ fn int main(String[] args)
 		speed_80
 	);
 
-	double mean_191  = run_vt_payload(191, 48, log_bytes.ptr, log_bytes.len, 2, 10, &min_ms, &max_ms);
+	double mean_191 = run_vt_payload(191, 48, log_bytes.ptr, log_bytes.len, 2, 10, &min_ms, &max_ms);
 	double speed_191 = ((double)log_bytes.len / 1_000_000.0) / (mean_191 / 1000.0);
 	io::printfn(
 		"headless_log_191x48: bytes=%d mean_ms=%.2f min_ms=%.2f max_ms=%.2f speed=%.1f MB/s",
@@ -115,7 +124,12 @@ fn int main(String[] args)
 	String uni_chunk = "東京サーバー 处理请求 서울노드 🚀 👍🏽 👨‍👩‍👧‍👦 a\xCC\x81e\xCC\x82\xCC\xA3\r\n";
 	while (uni.size < 2_000_000) uni.push_all(uni_chunk);
 	double uni_ms = run_vt_payload(80, 24, uni.entries, (usz)uni.size, 2, 10, &min_ms, &max_ms);
-	io::printfn("headless_unicode: bytes=%d mean_ms=%.2f speed=%.1f MB/s", (int)uni.size, uni_ms, ((double)uni.size / 1_000_000.0) / (uni_ms / 1000.0));
+	io::printfn(
+		"headless_unicode: bytes=%d mean_ms=%.2f speed=%.1f MB/s",
+		(int)uni.size,
+		uni_ms,
+		((double)uni.size / 1_000_000.0) / (uni_ms / 1000.0)
+	);
 
 	return 0;
 }

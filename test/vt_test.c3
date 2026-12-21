@@ -103,7 +103,10 @@ fn void vt_controls_sgr_and_render_state() @test
 	test::eq(2, (int)cursor.viewport_y);
 	test::eq(libghostty::CursorStyle.BLOCK, cursor.visual_style);
 
-	test::eq(libghostty::Result.SUCCESS, libghostty::render_state_get(state, libghostty::RenderData.ROW_ITERATOR, &rows));
+	test::eq(
+		libghostty::Result.SUCCESS,
+		libghostty::render_state_get(state, libghostty::RenderData.ROW_ITERATOR, &rows)
+	);
 
 	int row = 0;
 	while (libghostty::row_iterator_next(rows))
@@ -118,20 +121,35 @@ fn void vt_controls_sgr_and_render_state() @test
 				// Cell 0: overwritten red R from palette index 1.
 				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_select(cells, 0));
 				libghostty::ColorRgb fg;
-				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_get(cells, libghostty::CellData.FG_COLOR, &fg));
+				test::eq(
+					libghostty::Result.SUCCESS,
+					libghostty::row_cells_get(cells, libghostty::CellData.FG_COLOR, &fg)
+				);
 				test::@check(same_rgb(colors.palette[1], fg), "cell 0 should be palette red");
 				libghostty::Style red_style;
-				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_get(cells, libghostty::CellData.STYLE, &red_style));
+				test::eq(
+					libghostty::Result.SUCCESS,
+					libghostty::row_cells_get(cells, libghostty::CellData.STYLE, &red_style)
+				);
 				test::eq(0, (int)(red_style.flags & libghostty::STYLE_FLAG_BOLD));
 				// Cell 1: bold green K from palette index 2.
 				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_select(cells, 1));
-				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_get(cells, libghostty::CellData.FG_COLOR, &fg));
+				test::eq(
+					libghostty::Result.SUCCESS,
+					libghostty::row_cells_get(cells, libghostty::CellData.FG_COLOR, &fg)
+				);
 				test::@check(same_rgb(colors.palette[2], fg), "cell 1 should be palette green");
 				libghostty::Style green_style;
-				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_get(cells, libghostty::CellData.STYLE, &green_style));
+				test::eq(
+					libghostty::Result.SUCCESS,
+					libghostty::row_cells_get(cells, libghostty::CellData.STYLE, &green_style)
+				);
 				test::ne(0, (int)(green_style.flags & libghostty::STYLE_FLAG_BOLD));
 				libghostty::ColorRgb bg;
-				test::eq(libghostty::Result.NO_VALUE, libghostty::row_cells_get(cells, libghostty::CellData.BG_COLOR, &bg));
+				test::eq(
+					libghostty::Result.NO_VALUE,
+					libghostty::row_cells_get(cells, libghostty::CellData.BG_COLOR, &bg)
+				);
 			case 1:
 				test::eq("row2", text);
 			case 2:
@@ -140,7 +158,10 @@ fn void vt_controls_sgr_and_render_state() @test
 				test::eq("T", text);
 				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_select(cells, 0));
 				libghostty::ColorRgb fg;
-				test::eq(libghostty::Result.SUCCESS, libghostty::row_cells_get(cells, libghostty::CellData.FG_COLOR, &fg));
+				test::eq(
+					libghostty::Result.SUCCESS,
+					libghostty::row_cells_get(cells, libghostty::CellData.FG_COLOR, &fg)
+				);
 				libghostty::ColorRgb orange = { .r = 255, .g = 128, .b = 0 };
 				test::@check(same_rgb(orange, fg), "cell should be truecolor orange");
 			default:

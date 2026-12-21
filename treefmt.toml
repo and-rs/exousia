@@ -9,6 +9,11 @@ excludes = [
 	"flake.lock",
 ]
 
+[formatter.c3]
+command = "c3ls"
+options = ["--format", "-i"]
+includes = ["*.c3"]
+
 [formatter.nix]
 command = "nixfmt"
 includes = ["*.nix"]

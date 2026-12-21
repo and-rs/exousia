@@ -11,34 +11,34 @@ import libc;
 import exousia::sdl3;
 
 const uint ATLAS_SIZE = 1024;
-const usz GLYPH_CACHE_CAP = 2048; // power of 2
+const usz GLYPH_CACHE_CAP = 2048;           // power of 2
 const usz GLYPH_CACHE_MASK = GLYPH_CACHE_CAP - 1;
 const uint GLYPH_STAGE_BYTES = 1024 * 1024; // 1 MiB per-frame glyph upload staging
-const uint MAX_CELLS = 16384; // up to e.g. 256x64 cells without realloc
+const uint MAX_CELLS = 16384;               // up to e.g. 256x64 cells without realloc
 
 // 96 bytes, 16-byte aligned (std140 == std430) matching shaders/grid.vert.
 struct CellInstance
 {
-	float[4] rect;       // x, y, w, h (pixels)
-	float[4] uv;         // u0, v0, u1, v1 (normalized atlas coords)
-	float[4] fg_color;   // r, g, b, a
-	float[4] bg_color;   // r, g, b, a
+	float[4] rect; // x, y, w, h (pixels)
+	float[4] uv; // u0, v0, u1, v1 (normalized atlas coords)
+	float[4] fg_color; // r, g, b, a
+	float[4] bg_color; // r, g, b, a
 	float[4] glyph_rect; // gx, gy, gw, gh relative to cell origin (pixels)
-	float[4] flags;      // x = style bits, y = cursor kind, z = cursor alpha, w = 0
+	float[4] flags; // x = style bits, y = cursor kind, z = cursor alpha, w = 0
 }
 
 struct GridUniforms
 {
-	float[4] resolution;   // xy = viewport px, zw = cell size px
+	float[4] resolution; // xy = viewport px, zw = cell size px
 	float[4] cursor_color; // rgb = cursor color, a = 1
 }
 
 struct PostUniforms
 {
 	float[4] i_resolution; // xy = viewport px, zw = cell size px
-	float[4] i_time;       // x = elapsed s, y = delta s, z = frame count, w = 0
-	float[4] i_cursor;     // xy = cursor px, zw = cursor size px (z=0 if hidden)
-	float[4] i_bg_color;   // rgb = background color, a = 1
+	float[4] i_time; // x = elapsed s, y = delta s, z = frame count, w = 0
+	float[4] i_cursor; // xy = cursor px, zw = cursor size px (z=0 if hidden)
+	float[4] i_bg_color; // rgb = background color, a = 1
 }
 
 struct Metrics
@@ -139,7 +139,8 @@ fn sdl3::GpuShader load_spirv_shader(
 	sdl3::GpuShaderStage stage,
 	uint num_samplers,
 	uint num_storage_buffers,
-	uint num_uniform_buffers)
+	uint num_uniform_buffers
+)
 {
 	char[]? bytes = file::load(mem, path);
 	if (catch err = bytes)
@@ -321,13 +322,15 @@ fn GlyphEntry Renderer.rasterize_and_pack(&self, char* utf8, usz len, char varia
 	self.atlas_x += gw + 1;
 	if (gh > self.atlas_shelf_h) self.atlas_shelf_h = gh;
 
-	self.pending_uploads.push({
-		.offset = aligned_offset,
-		.x = ax,
-		.y = ay,
-		.w = gw,
-		.h = gh,
-	});
+	self.pending_uploads.push(
+		{
+			.offset = aligned_offset,
+			.x = ax,
+			.y = ay,
+			.w = gw,
+			.h = gh,
+		}
+	);
 
 	float inv = 1.0f / (float)ATLAS_SIZE;
 	return {
@@ -376,8 +379,7 @@ fn GlyphEntry Renderer.get_glyph(&self, char* utf8, usz len, char variant)
 			s.entry = entry;
 			return entry;
 		}
-		if (s.hash == h && s.variant == variant && (usz)s.text_len == len
-			&& libc::memcmp(&s.text[0], utf8, len) == 0)
+		if (s.hash == h && s.variant == variant && (usz)s.text_len == len && libc::memcmp(&s.text[0], utf8, len) == 0)
 		{
 			return s.entry;
 		}
@@ -405,7 +407,8 @@ fn bool Renderer.init(
 	String post_shader_path,
 	bool animated_post,
 	sdl3::GpuPresentMode requested_present_mode,
-	bool has_present_mode_override)
+	bool has_present_mode_override
+)
 {
 	*self = {};
 	self.animated_post = animated_post;
@@ -508,10 +511,22 @@ fn bool Renderer.init(
 	self.swapchain_format = sdl3::get_gpu_swapchain_texture_format(self.device, self.window);
 
 	// Load and build Pass 1 (instanced terminal grid) pipeline.
-	sdl3::GpuShader grid_vs = load_spirv_shader(self.device, "shaders/compiled/grid.vert.spv",
-		sdl3::GpuShaderStage.VERTEX, 0, 1, 1);
-	sdl3::GpuShader grid_fs = load_spirv_shader(self.device, "shaders/compiled/grid.frag.spv",
-		sdl3::GpuShaderStage.FRAGMENT, 1, 0, 0);
+	sdl3::GpuShader grid_vs = load_spirv_shader(
+		self.device,
+		"shaders/compiled/grid.vert.spv",
+		sdl3::GpuShaderStage.VERTEX,
+		0,
+		1,
+		1
+	);
+	sdl3::GpuShader grid_fs = load_spirv_shader(
+		self.device,
+		"shaders/compiled/grid.frag.spv",
+		sdl3::GpuShaderStage.FRAGMENT,
+		1,
+		0,
+		0
+	);
 	if (!grid_vs || !grid_fs)
 	{
 		if (grid_vs) sdl3::release_gpu_shader(self.device, grid_vs);
@@ -553,10 +568,15 @@ fn bool Renderer.init(
 	}
 
 	// Load and build Pass 2 (fullscreen post-processing shader) pipeline.
-	sdl3::GpuShader post_vs = load_spirv_shader(self.device, "shaders/compiled/post.vert.spv",
-		sdl3::GpuShaderStage.VERTEX, 0, 0, 0);
-	sdl3::GpuShader post_fs = load_spirv_shader(self.device, post_shader_path,
-		sdl3::GpuShaderStage.FRAGMENT, 1, 0, 1);
+	sdl3::GpuShader post_vs = load_spirv_shader(
+		self.device,
+		"shaders/compiled/post.vert.spv",
+		sdl3::GpuShaderStage.VERTEX,
+		0,
+		0,
+		0
+	);
+	sdl3::GpuShader post_fs = load_spirv_shader(self.device, post_shader_path, sdl3::GpuShaderStage.FRAGMENT, 1, 0, 1);
 	if (!post_vs || !post_fs)
 	{
 		if (post_vs) sdl3::release_gpu_shader(self.device, post_vs);
@@ -653,9 +673,10 @@ fn bool Renderer.init(
 	self.glyph_stage = (char*)libc::malloc((usz)GLYPH_STAGE_BYTES);
 	self.glyph_cache = (CacheSlot*)libc::calloc(GLYPH_CACHE_CAP, CacheSlot::size);
 
-	if (!self.atlas_tex || !self.atlas_sampler || !self.scene_sampler
-		|| !self.cell_buffer || !self.cell_transfer || !self.glyph_transfer
-		|| !self.glyph_stage || !self.glyph_cache)
+	if (!self.atlas_tex || !self.atlas_sampler || !self.scene_sampler || !self.cell_buffer || !self.cell_transfer
+		|| !self.glyph_transfer
+		|| !self.glyph_stage
+		|| !self.glyph_cache)
 	{
 		io::eprintfn("exousia: failed to allocate SDL3 GPU resources: %s", sdl3::get_error());
 		self.deinit();
@@ -730,7 +751,8 @@ fn bool Renderer.present_frame(
 	uint cell_count,
 	sdl3::FColor clear_bg,
 	float[4] cursor_color,
-	float[4] cursor_rect)
+	float[4] cursor_rect
+)
 {
 	sdl3::GpuCommandBuffer cmd = sdl3::acquire_gpu_command_buffer(self.device);
 	if (!cmd)
