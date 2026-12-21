@@ -1,0 +1,20 @@
+{
+  // C3 language/project version.
+  "langrev": "1",
+  "warnings": [ "no-unused" ],
+  "authors": [ "Exousia contributors" ],
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "build-dir": "build",
+  "output": "build",
+  "opt": "O0",
+  "targets": {
+    "exousia": {
+      "type": "executable",
+      // Resolved through LIBRARY_PATH/LD_LIBRARY_PATH set by flake.nix.
+      "linked-libraries": [ "ghostty-vt", "raylib", "util" ],
+      "linker": "cc"
+    }
+  }
+}
