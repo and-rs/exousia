@@ -4,7 +4,7 @@
 # (ESC [ 6 n -> ESC [ row ; col R) so parsing/processing has actually finished.
 set -euo pipefail
 
-LOG_FILE="${1:?usage: sync-cat.sh <log-file>}"
+LOG_FILE="${1:?usage: sync_cat.sh <log-file>}"
 
 exec </dev/tty >/dev/tty
 saved="$(stty -g)"
@@ -12,6 +12,6 @@ trap 'stty "$saved" 2>/dev/null || true' EXIT
 stty -echo -icanon
 cat "$LOG_FILE"
 printf '\033[6n'
-IFS= read -r -s -d R _
+IFS= read -r -s -dR _
 stty "$saved"
 trap - EXIT

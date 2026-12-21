@@ -6,7 +6,8 @@
     ghostty.url = "github:ghostty-org/ghostty/vt-1.1.0";
   };
 
-  outputs = { nixpkgs, ghostty, ... }:
+  outputs =
+    { nixpkgs, ghostty, ... }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
@@ -17,7 +18,23 @@
         pkgs.sdl3-ttf
         pkgs.vulkan-loader
       ];
-    in {
+      formatPackages = [
+        pkgs.treefmt
+        pkgs.nixfmt
+        pkgs.clang-tools
+        pkgs.shfmt
+        pkgs.shellcheck
+      ];
+    in
+    {
+      formatter.${system} = pkgs.writeShellApplication {
+        name = "exousia-fmt";
+        runtimeInputs = formatPackages;
+        text = ''
+          exec treefmt "$@"
+        '';
+      };
+
       devShells.${system}.default = pkgs.mkShell {
         packages = [
           pkgs.c3c
@@ -30,7 +47,9 @@
           pkgs.vulkan-loader
           pkgs.pkg-config
           pkgs.stdenv.cc
-        ];
+          pkgs.lefthook
+        ]
+        ++ formatPackages;
 
         # c3c invokes the system C linker, which finds libraries through
         # LIBRARY_PATH; the loader finds the shared libraries via LD_LIBRARY_PATH.

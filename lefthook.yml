@@ -1,0 +1,17 @@
+# Local git hooks managed by lefthook (`lefthook install` inside `nix develop`).
+pre-commit:
+  parallel: true
+  commands:
+    names:
+      run: bash scripts/check_names.sh
+    c3_hygiene:
+      glob: "*.c3"
+      run: bash scripts/check_c3_hygiene.sh
+    treefmt:
+      run: treefmt --fail-on-change
+    shellcheck:
+      glob: "*.sh"
+      run: shellcheck {staged_files}
+    shaders:
+      glob: "shaders/*.{vert,frag}"
+      run: bash scripts/check_shaders.sh
